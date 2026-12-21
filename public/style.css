@@ -4383,3 +4383,48 @@ html:has(body[data-theme="light"]) { background-color: #f8fafc; }
   .export-btn-pair { grid-template-columns: 1fr; }
 }
 
+
+
+/* ---------- Quick Duration Presets & Tabular Timer Digits ---------- */
+.timer-display {
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-presets-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 10px;
+}
+
+.preset-chip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel-elevated);
+  color: var(--text-dim);
+  border-radius: 10px;
+  padding: 8px 4px;
+  font-family: var(--font-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.preset-chip:hover {
+  border-color: var(--line-bright);
+  color: var(--text);
+}
+
+.preset-chip.active {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--text);
+  color: var(--text);
+}
+
+@media (max-width: 860px) {
+  .mobile-menu-btn {
+    display: none !important;
+  }
+}

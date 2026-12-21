@@ -4665,3 +4665,35 @@ function renderSubjectAnalytics() {
     `;
   }).join('');
 }
+
+
+/* ---------- Quick Duration Presets ---------- */
+(function initQuickPresets() {
+  const row = document.getElementById('quickPresetsRow');
+  const hEl = document.getElementById('hours');
+  const mEl = document.getElementById('minutes');
+  if (!row || !hEl || !mEl) return;
+
+  function syncActiveChip() {
+    const total = (parseInt(hEl.value, 10) || 0) * 60 + (parseInt(mEl.value, 10) || 0);
+    row.querySelectorAll('.preset-chip').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.mins) === total);
+    });
+  }
+
+  row.addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-chip');
+    if (!btn) return;
+    if (typeof isTimerActive !== 'undefined' && isTimerActive) return;
+    const mins = Number(btn.dataset.mins) || 0;
+    hEl.value = String(Math.floor(mins / 60));
+    mEl.value = String(mins % 60);
+    hEl.dispatchEvent(new Event('input', { bubbles: true }));
+    mEl.dispatchEvent(new Event('input', { bubbles: true }));
+    syncActiveChip();
+  });
+
+  hEl.addEventListener('input', syncActiveChip);
+  mEl.addEventListener('input', syncActiveChip);
+  syncActiveChip();
+})();

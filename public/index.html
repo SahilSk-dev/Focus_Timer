@@ -37,22 +37,22 @@
 
     <div class="welcome-body">
       <div class="welcome-copy">
-        <span class="welcome-badge">Focus, measured</span>
-        <h2 class="welcome-title" id="welcomeTitle">Study with intention.<br>Improve with evidence.</h2>
-        <p class="welcome-sub">A calm, precise workspace for deep work. Track every session, understand your focus patterns, and keep your progress safe across devices.</p>
+        <span class="welcome-badge">Focus Timer</span>
+        <h2 class="welcome-title" id="welcomeTitle">Stay focused.<br>Build your streak.</h2>
+        <p class="welcome-sub">Log study sessions, see your progress, and sync across devices.</p>
 
         <ul class="welcome-points">
           <li>
             <span class="welcome-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
-            <span>Pomodoro, custom timers and fullscreen focus mode</span>
+            <span>Pomodoro, custom timer &amp; stopwatch</span>
           </li>
           <li>
             <span class="welcome-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
-            <span>Circadian analytics, streaks and subject breakdowns</span>
+            <span>Daily goals, streaks &amp; study insights</span>
           </li>
           <li>
             <span class="welcome-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
-            <span>Clean PDF reports, JSON backup and Google sync</span>
+            <span>PDF reports, backups &amp; Google sync</span>
           </li>
         </ul>
       </div>
@@ -80,7 +80,7 @@
           <span>Continue locally</span>
         </button>
 
-        <p class="welcome-note">Local mode keeps sessions on this device only. You can connect Google anytime from the sidebar to sync.</p>
+        <p class="welcome-note">Offline mode keeps data on this device. You can sign in anytime to sync.</p>
       </div>
     </div>
 
@@ -141,7 +141,7 @@
         </button>
         <img src="./icon.svg?v=4" alt="" width="26" height="26" class="mobile-brand-logo" aria-hidden="true" />
         <h1 class="stage-title" id="stageTitle">Focus Timer</h1>
-        <span class="app-version-badge" title="Focus Timer Web v1.1.7">v1.1.7</span>
+        <span class="app-version-badge" title="Focus Timer Web v1.1.10">v1.1.10</span>
       </div>
 
       <div class="stage-header-right">
@@ -213,18 +213,28 @@
                 </label>
               </div>
 
-              <div class="time-row" id="customTimeRow">
-                <div>
-                  <label class="field-label" for="hours">Hours</label>
-                  <input type="number" id="hours" min="0" max="12" value="0" inputmode="numeric" autocomplete="off" placeholder="0" title="Hours" aria-label="Hours">
+              <div id="customTimeSection">
+                <div class="quick-presets-row" id="quickPresetsRow" role="group" aria-label="Quick Duration Presets">
+                  <button type="button" class="preset-chip" data-mins="15">15m</button>
+                  <button type="button" class="preset-chip" data-mins="25">25m</button>
+                  <button type="button" class="preset-chip" data-mins="45">45m</button>
+                  <button type="button" class="preset-chip" data-mins="60">60m</button>
+                  <button type="button" class="preset-chip" data-mins="90">90m</button>
                 </div>
-                <div>
-                  <label class="field-label" for="minutes">Minutes</label>
-                  <input type="number" id="minutes" min="0" max="59" value="0" inputmode="numeric" autocomplete="off" placeholder="0" title="Minutes" aria-label="Minutes">
-                </div>
-              </div>
 
-              <div class="hint timer-hint" style="margin-top:8px; font-size:0.8rem;">Leave time empty (0) to use as a stopwatch starting from 0</div>
+                <div class="time-row" id="customTimeRow">
+                  <div>
+                    <label class="field-label" for="hours">Hours</label>
+                    <input type="number" id="hours" min="0" max="12" value="0" inputmode="numeric" autocomplete="off" placeholder="0" title="Hours" aria-label="Hours">
+                  </div>
+                  <div>
+                    <label class="field-label" for="minutes">Minutes</label>
+                    <input type="number" id="minutes" min="0" max="59" value="0" inputmode="numeric" autocomplete="off" placeholder="0" title="Minutes" aria-label="Minutes">
+                  </div>
+                </div>
+
+                <div class="hint timer-hint" style="margin-top:8px; font-size:0.8rem;">Leave at 0 to run as a stopwatch</div>
+              </div>
             </div>
           </div>
 
@@ -421,7 +431,7 @@
           <!-- Data Backup & Management -->
           <div class="history-tools-col">
             <div class="tools-card">
-              <div class="stats-title tools-title">Data Backup & Export</div>
+              <div class="stats-title tools-title">Backup &amp; Export</div>
               <div class="export-row">
                 <select id="exportRange" class="export-select" title="Export Timeframe Range" aria-label="Export Timeframe Range">
                   <option value="today">Today</option>
@@ -433,15 +443,15 @@
                 </select>
                 <button class="export-btn pdf" id="exportPdfBtn">PDF Export</button>
                 <div class="export-btn-pair">
-                  <button class="export-btn" id="backupJsonBtn">Download JSON (Backup)</button>
-                  <button class="export-btn" id="restoreJsonBtn">Restore JSON (Upload)</button>
+                  <button class="export-btn" id="backupJsonBtn">Download Backup</button>
+                  <button class="export-btn" id="restoreJsonBtn">Restore Backup</button>
                   <input type="file" id="restoreFileInput" accept=".json,application/json,text/plain" style="display:none">
                 </div>
               </div>
             </div>
 
             <div class="tools-card danger-card">
-              <div class="stats-title tools-title danger-title">Bulk Delete (Date Range)</div>
+              <div class="stats-title tools-title danger-title">Delete by Date</div>
               <div class="export-row">
                 <div class="date-range-row">
                   <div>
