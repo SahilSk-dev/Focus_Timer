@@ -292,7 +292,7 @@ fun FocusTimerApp(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = currentUser?.email ?: "Local mode · Tap to sign in",
+                                    text = currentUser?.email ?: "Offline · Tap to sign in",
                                     color = TextPrimary,
                                     fontSize = 12.sp,
                                     maxLines = 1,
@@ -321,36 +321,7 @@ fun FocusTimerApp(
                         )
 
                         Text(
-                            text = "WORKSPACE",
-                            color = TextDim,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(start = 12.dp, bottom = 6.dp)
-                        )
-
-                        listOf(
-                            Triple(0, "Timer", Icons.Default.Timer),
-                            Triple(1, "Analytics", Icons.Default.BarChart),
-                            Triple(2, "History", Icons.Default.History)
-                        ).forEach { (idx, label, icon) ->
-                            NavigationDrawerItem(
-                                label = { Text(label, fontWeight = FontWeight.Medium) },
-                                icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                selected = activeSettingsSection == null && currentNavIndex == idx,
-                                onClick = {
-                                    activeSettingsSection = null
-                                    currentNavIndex = idx
-                                    coroutineScope.launch { drawerState.close() }
-                                },
-                                colors = itemColors,
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            )
-                        }
-
-                        HorizontalDivider(color = LineBorder, modifier = Modifier.padding(vertical = 12.dp))
-
-                        Text(
-                            text = "SETTINGS & TOOLS",
+                            text = "SETTINGS",
                             color = TextDim,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -359,7 +330,7 @@ fun FocusTimerApp(
 
                         listOf(
                             Triple(SettingsSection.SYNC, "Account & Cloud Sync", Icons.Default.Cloud),
-                            Triple(SettingsSection.DATA, "Backup & Bulk Data", Icons.Default.Download),
+                            Triple(SettingsSection.DATA, "Backup & Restore", Icons.Default.Download),
                             Triple(SettingsSection.ALARM, "Timer & Alarm Sound", Icons.Default.Notifications),
                             Triple(SettingsSection.SUBJECTS, "Subjects & Work Types", Icons.Default.Edit)
                         ).forEach { (section, label, icon) ->
@@ -406,7 +377,7 @@ fun FocusTimerApp(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = if (currentAppTheme.isLight) "Light Mode" else "Black Mode",
+                                        text = if (currentAppTheme.isLight) "Light Mode" else "Dark Mode",
                                         color = TextPrimary,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -801,7 +772,7 @@ private fun WelcomeOnboardingOverlay(
                     letterSpacing = 0.6.sp
                 )
                 Text(
-                    text = "Study with intention.\nImprove with evidence.",
+                    text = "Stay focused.\nBuild your streak.",
                     color = TextPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
@@ -809,7 +780,7 @@ private fun WelcomeOnboardingOverlay(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
                 Text(
-                    text = "Track every session, understand your focus patterns, and keep your progress safe across devices.",
+                    text = "Log study sessions, see your progress, and sync across devices.",
                     color = TextDim,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
@@ -828,9 +799,9 @@ private fun WelcomeOnboardingOverlay(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     listOf(
-                        "Pomodoro, custom countdown & stopwatch",
-                        "Daily goals, streaks & pace insights",
-                        "Cloud sync with Web & JSON backups"
+                        "Pomodoro, custom timer & stopwatch",
+                        "Daily goals, streaks & study insights",
+                        "Cloud sync & device backups"
                     ).forEach { point ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -908,7 +879,7 @@ private fun WelcomeOnboardingOverlay(
                     }
 
                     Text(
-                        text = "Local mode stores data on this device. You can connect Google anytime in History & Data.",
+                        text = "Offline mode saves data on this device. You can sign in anytime from Settings.",
                         color = TextDim,
                         fontSize = 11.sp,
                         lineHeight = 16.sp,

@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build Debug APK
+    name: Build Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -44,11 +44,14 @@ jobs:
           if [ ! -f .env ] && [ -f .env.example ]; then
             cp .env.example .env
           fi
-          if [ -n "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" ]; then
+          if [ -n "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
+            echo "Using RELEASE_KEYSTORE_BASE64 secret: YES"
+            echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
+          elif [ -n "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" ]; then
             echo "Using DEBUG_KEYSTORE_BASE64 secret: YES"
             echo "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | base64 -d > debug.keystore
           elif [ ! -f debug.keystore ]; then
-            echo "Using DEBUG_KEYSTORE_BASE64 secret: NO (generating ephemeral keystore)"
+            echo "Using keystore secret: NO (generating ephemeral keystore)"
             keytool -genkey -v \
               -keystore debug.keystore \
               -storepass android \
@@ -57,20 +60,26 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:" || true
+          if [ -f debug.keystore ]; then
+            keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:" || true
+          fi
 
-      - name: Build Debug APK
+      - name: Build Release APK
         working-directory: Focus_Timer_Android
-        run: gradle assembleDebug --no-daemon
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: gradle assembleRelease --no-daemon
 
       - name: Rename APK for distribution
-        run: cp Focus_Timer_Android/app/build/outputs/apk/debug/app-debug.apk focus-timer-debug.apk
+        run: cp Focus_Timer_Android/app/build/outputs/apk/release/app-release.apk focus-timer-release.apk
 
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: focus-timer-debug-apk
-          path: focus-timer-debug.apk
+          name: focus-timer-release-apk
+          path: focus-timer-release.apk
           retention-days: 30
 
       - name: Publish APK to Latest GitHub Release
@@ -78,8 +87,8 @@ jobs:
         with:
           tag_name: android-latest
           name: Focus Timer Android (Latest)
-          body: Automated debug APK build from commit `${{ github.sha }}`.
-          files: focus-timer-debug.apk
+          body: Automated release APK build (minified & optimized) from commit `${{ github.sha }}`.
+          files: focus-timer-release.apk
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

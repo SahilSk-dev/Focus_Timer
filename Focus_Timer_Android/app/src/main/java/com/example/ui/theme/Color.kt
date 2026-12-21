@@ -41,8 +41,8 @@ enum class AppTheme(
 ) {
     OLED_DARK(
         id = "dark",
-        displayName = "Black Mode",
-        subtitle = "Pure Black Monochrome",
+        displayName = "Dark Mode",
+        subtitle = "Pure black OLED",
         icon = "",
         primary = Color(0xFFFFFFFF),
         primaryLight = Color(0xFFE4E4E7),
@@ -60,7 +60,7 @@ enum class AppTheme(
     PURE_WHITE(
         id = "white",
         displayName = "Light Mode",
-        subtitle = "Clean Light Monochrome",
+        subtitle = "Clean light surface",
         icon = "",
         primary = Color(0xFF09090B),
         primaryLight = Color(0xFF3F3F46),

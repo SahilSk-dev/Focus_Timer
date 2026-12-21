@@ -33,3 +33,9 @@
 -keepattributes InnerClasses
 -dontwarn javax.annotation.**
 
+# Credential Manager & Google Sign-In
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn com.google.errorprone.annotations.**
+
+

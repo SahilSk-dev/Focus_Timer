@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.OLED_DARK }
 
@@ -33,7 +34,7 @@ fun MyApplicationTheme(
             outline = appTheme.border,
             outlineVariant = appTheme.border,
             error = DangerRed,
-            onError = TextPrimary
+            onError = Color.White
         )
     } else {
         darkColorScheme(
@@ -52,7 +53,7 @@ fun MyApplicationTheme(
             outline = appTheme.border,
             outlineVariant = appTheme.border,
             error = DangerRed,
-            onError = TextPrimary
+            onError = Color.White
         )
     }
 

@@ -303,7 +303,7 @@ fun HistoryScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Add Missed Session",
+                text = "Add Session",
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             )
@@ -317,7 +317,7 @@ fun HistoryScreen(
                 contentAlignment = Alignment.TopCenter
             ) {
                 Text(
-                    text = "No study sessions recorded yet.\nStart a timer or tap Add Missed Session!",
+                    text = "No sessions yet.\nStart the timer or tap Add Session.",
                     color = TextDim,
                     textAlign = TextAlign.Center,
                     fontSize = 14.sp
@@ -561,7 +561,7 @@ fun SettingsToolsScreen(
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Settings & Tools",
+                    text = "Settings",
                     style = TextStyle(
                         brush = GoldGradientBrush,
                         fontSize = 21.sp,
@@ -690,7 +690,7 @@ fun SettingsToolsScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Cloud Sync (Web & Mobile)",
+                                        text = "Cloud Sync",
                                         style = TextStyle(
                                             brush = GoldGradientBrush,
                                             fontSize = 16.sp,
@@ -715,7 +715,7 @@ fun SettingsToolsScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "Sign in to synchronize study sessions, custom subjects, and daily targets with your Web app in real-time.",
+                                    text = "Sign in to sync your sessions, subjects, and goals across devices.",
                                     color = TextDim,
                                     fontSize = 12.sp
                                 )
@@ -816,7 +816,7 @@ fun SettingsToolsScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Data Backup & Export",
+                                text = "Backup & Restore",
                                 style = TextStyle(
                                     brush = GoldGradientBrush,
                                     fontSize = 16.sp,
@@ -900,7 +900,7 @@ fun SettingsToolsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Open PDF Report (Web)",
+                                        text = "PDF Report",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
                                     )
@@ -909,7 +909,7 @@ fun SettingsToolsScreen(
 
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Generates multi-page PDF tables with your synced sessions on the Web Dashboard.",
+                                text = "View and print your full study report on the Web Dashboard.",
                                 color = TextDim,
                                 fontSize = 11.sp,
                                 modifier = Modifier.padding(horizontal = 2.dp)
@@ -1015,7 +1015,7 @@ fun SettingsToolsScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Bulk Delete (Date Range)",
+                                text = "Delete by Date",
                                 color = DangerRed,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
@@ -1137,7 +1137,7 @@ fun SettingsToolsScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "Alarm Sound & Ringtone",
+                                        text = "Alarm Sound",
                                         style = TextStyle(
                                             brush = GoldGradientBrush,
                                             fontSize = 16.sp,
@@ -1146,7 +1146,7 @@ fun SettingsToolsScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "High volume alerts & customizable tones",
+                                        text = "Alert tone and volume settings",
                                         color = TextDim,
                                         fontSize = 11.sp
                                     )
@@ -1372,13 +1372,13 @@ fun SettingsToolsScreen(
                                         )
                                         Column {
                                             Text(
-                                                text = "Maximum Volume Boost",
+                                                text = "Max Volume",
                                                 color = TextPrimary,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.sp
                                             )
                                             Text(
-                                                text = "Forces alarm to play at 100% device volume",
+                                                text = "Play alarm at full volume",
                                                 color = TextDim,
                                                 fontSize = 10.sp
                                             )
@@ -1426,7 +1426,7 @@ fun SettingsToolsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Managed Subjects",
+                                    text = "Subjects",
                                     style = TextStyle(
                                         brush = GoldGradientBrush,
                                         fontSize = 16.sp,
@@ -1533,7 +1533,7 @@ fun SettingsToolsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Managed Work Types",
+                                    text = "Work Types",
                                     style = TextStyle(
                                         brush = GoldGradientBrush,
                                         fontSize = 16.sp,
@@ -1788,11 +1788,11 @@ fun SettingsToolsScreen(
     if (showImportDialog) {
         AlertDialog(
             onDismissRequest = { showImportDialog = false },
-            title = { Text("Restore JSON Backup", color = GoldBright) },
+            title = { Text("Restore Backup", color = GoldBright) },
             text = {
                 Column {
                     Text(
-                        text = "Select a backup JSON file or paste JSON text below. New sessions from the backup will be safely merged into your history without deleting or overwriting existing sessions.",
+                        text = "Choose a backup file or paste backup data below. New sessions will be added without overwriting your existing history.",
                         color = TextDim,
                         fontSize = 12.sp,
                         lineHeight = 17.sp

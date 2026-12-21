@@ -168,7 +168,7 @@ fun StatsScreen(
                         )
                     )
                     Text(
-                        text = "Focus pacing & consistency",
+                        text = "Your study insights",
                         color = TextDim,
                         fontSize = 12.sp
                     )
@@ -195,7 +195,7 @@ fun StatsScreen(
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = "PDF Report",
+                        text = "Export PDF",
                         color = GoldLight,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -552,7 +552,7 @@ fun StatsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Consistency Heatmap",
+                text = "Activity Heatmap",
                 style = TextStyle(
                     brush = GoldGradientBrush,
                     fontSize = 16.sp,
@@ -634,7 +634,7 @@ fun StatsScreen(
                     )
                     Column {
                         Text(
-                            text = "Peak Focus & Quality (7 Days)",
+                            text = "Focus Quality (7 Days)",
                             color = TextPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
@@ -695,7 +695,7 @@ fun StatsScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Open Web Dashboard",
+                        text = "Web Dashboard",
                         color = GoldLight,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp

@@ -75,6 +75,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -141,6 +143,7 @@ fun TimerScreen(
 
     val subjects by viewModel.allSubjects.collectAsState()
     val workTypes by viewModel.allWorkTypes.collectAsState()
+    val haptic = LocalHapticFeedback.current
 
     if (isFullscreen) {
         FullscreenFocusLayout(
@@ -214,15 +217,15 @@ fun TimerScreen(
                         )
                     )
                     Text(
-                        text = if (currentTheme.isLight) "Light Mode" else "Black Mode",
+                        text = "Study Timer",
                         color = ThemeLight,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
 
-            // Single Toggle Button: BLACK MODE / LIGHT MODE
+            // Single Toggle Button: DARK / LIGHT
             Surface(
                 onClick = { viewModel.toggleTheme() },
                 shape = RoundedCornerShape(14.dp),
@@ -242,7 +245,7 @@ fun TimerScreen(
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = if (currentTheme.isLight) "Black" else "Light",
+                        text = if (currentTheme.isLight) "Dark" else "Light",
                         color = TextPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -324,20 +327,46 @@ fun TimerScreen(
                 // Status hint text
                 Text(
                     text = when {
-                        selectedSubject.isBlank() -> "Select a subject to begin"
-                        !isTimerActive && !isRunning -> "Press Start to begin studying"
-                        isRunning && stopwatchMode -> "Stopwatch running..."
-                        isRunning && pomodoroMode -> if (pomoPhase == "work") "Focusing (25m)..." else "Break (5m)..."
-                        isRunning -> "Countdown running..."
-                        else -> "Paused - press Start to resume"
+                        selectedSubject.isBlank() -> "Choose a subject"
+                        !isTimerActive && !isRunning -> "Ready to start"
+                        isRunning && stopwatchMode -> "Stopwatch Running"
+                        isRunning && pomodoroMode -> if (pomoPhase == "work") "Focusing" else "On Break"
+                        isRunning -> "Timer Running"
+                        else -> "Paused"
                     },
                     color = if (selectedSubject.isBlank() && !isTimerActive) GoldAccent else GoldLight,
                     fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
-                // Big Golden Display (Isolated recomposition)
+                // Big Timer Display (Isolated recomposition)
                 IsolatedTimerDisplay(viewModel = viewModel)
+
+                // Subtle session progress bar for countdown / pomodoro
+                if (isTimerActive && !stopwatchMode) {
+                    val totalSecs by viewModel.totalSeconds.collectAsState()
+                    val remSecs by viewModel.remainingSeconds.collectAsState()
+                    val progress = if (totalSecs > 0L) {
+                        ((totalSecs - remSecs).toFloat() / totalSecs.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.75f)
+                            .padding(bottom = 10.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(LineBorder)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(GoldBright)
+                        )
+                    }
+                }
 
                 // Pomodoro Phase Badge
                 if (pomodoroMode && isTimerActive) {
@@ -355,7 +384,7 @@ fun TimerScreen(
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = if (pomoPhase == "work") "Focus Session (25 mins)" else "Break (5 mins)",
+                            text = if (pomoPhase == "work") "Focus (25m)" else "Break (5m)",
                             color = TextPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -364,55 +393,55 @@ fun TimerScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                // Action Buttons (Start, Pause, Reset)
+                // Action Buttons: Primary Start/Pause + Secondary Reset
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
-                        onClick = { viewModel.startTimer() },
-                        enabled = !isRunning,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (isRunning) viewModel.pauseTimer() else viewModel.startTimer()
+                        },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (currentTheme.isLight) Color(0xFF0F172A) else Color(0xFFFFFFFF),
-                            contentColor = if (currentTheme.isLight) Color(0xFFFFFFFF) else Color(0xFF000000),
-                            disabledContainerColor = LineBorder,
-                            disabledContentColor = TextDim
+                            containerColor = if (isRunning) {
+                                if (currentTheme.isLight) Color(0xFFF1F5F9) else PanelElevated
+                            } else {
+                                if (currentTheme.isLight) Color(0xFF0F172A) else Color(0xFFFFFFFF)
+                            },
+                            contentColor = if (isRunning) {
+                                if (currentTheme.isLight) Color(0xFF0F172A) else TextPrimary
+                            } else {
+                                if (currentTheme.isLight) Color(0xFFFFFFFF) else Color(0xFF000000)
+                            }
                         ),
-                        shape = RoundedCornerShape(8.dp),
+                        border = if (isRunning) BorderStroke(1.dp, LineBorder) else null,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(1.6f)
                             .height(48.dp)
-                            .testTag("start_btn")
+                            .testTag(if (isRunning) "pause_btn" else "start_btn")
                     ) {
-                        Text("Start", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = when {
+                                isRunning -> "Pause"
+                                isTimerActive -> "Resume"
+                                else -> "Start"
+                            },
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     Button(
-                        onClick = { viewModel.pauseTimer() },
-                        enabled = isRunning,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (currentTheme.isLight) Color(0xFFF1F5F9) else PanelElevated,
-                            contentColor = if (currentTheme.isLight) Color(0xFF0F172A) else TextPrimary,
-                            disabledContainerColor = if (currentTheme.isLight) Color(0xFFF8FAFC) else PanelDark,
-                            disabledContentColor = TextDim
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, LineBorder),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("pause_btn")
-                    ) {
-                        Text("Pause", fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Button(
-                        onClick = { viewModel.resetTimer() },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.resetTimer()
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (currentTheme.isLight) Color(0xFFF1F5F9) else PanelElevated,
                             contentColor = if (currentTheme.isLight) Color(0xFF0F172A) else TextPrimary
                         ),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, LineBorder),
                         modifier = Modifier
                             .weight(1f)
@@ -474,7 +503,7 @@ fun TimerScreen(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "Edit Mode: Tap any Subject, Sub-subject, or Work Type to edit or delete.",
+                            text = "Tap any item below to edit or remove it.",
                             color = GoldBright,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -600,10 +629,10 @@ fun TimerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Pomodoro Mode (25+5 mins)",
+                    text = "Pomodoro (25m / 5m)",
                     color = TextPrimary,
                     fontSize = 13.sp,
-                    
+                    fontWeight = FontWeight.Medium
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
@@ -637,6 +666,41 @@ fun TimerScreen(
         // Custom Time Row (Hidden in Pomodoro Mode)
         AnimatedVisibility(visible = !pomodoroMode) {
             Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                if (!isTimerActive) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(15, 25, 45, 60, 90).forEach { mins ->
+                            val isPresetSelected = (inputHours * 60 + inputMinutes) == mins
+                            Surface(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.setInputHours(mins / 60)
+                                    viewModel.setInputMinutes(mins % 60)
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isPresetSelected) GoldAccent.copy(alpha = 0.2f) else PanelDark,
+                                border = BorderStroke(
+                                    width = if (isPresetSelected) 1.5.dp else 1.dp,
+                                    color = if (isPresetSelected) GoldBright else LineBorder
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "${mins}m",
+                                    color = if (isPresetSelected) GoldBright else TextDim,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isPresetSelected) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -675,7 +739,7 @@ fun TimerScreen(
                     )
                 }
                 Text(
-                    text = "Leave time empty (0) to use as a stopwatch starting from 0",
+                    text = "Leave at 0 to run as a stopwatch",
                     color = TextDim,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(top = 4.dp, start = 4.dp)
@@ -702,7 +766,7 @@ fun TimerScreen(
                         tint = GoldBright
                     )
                     Text(
-                        text = "Reset Timer?",
+                        text = "End Session?",
                         color = GoldBright,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
@@ -712,14 +776,9 @@ fun TimerScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "You studied for $pendingResetMinutes minute${if (pendingResetMinutes == 1) "" else "s"}. Would you like to finish and save this session?",
+                        text = "You studied for $pendingResetMinutes minute${if (pendingResetMinutes == 1) "" else "s"}. Save this session to your history?",
                         color = TextPrimary,
                         fontSize = 14.sp
-                    )
-                    Text(
-                        text = "• Finish & Save: Records $pendingResetMinutes min into history & resets timer.\n• Discard: Resets timer without saving this session.",
-                        color = TextDim,
-                        fontSize = 12.sp
                     )
                 }
             },
@@ -729,7 +788,7 @@ fun TimerScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = BgDark),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Finish & Save (${pendingResetMinutes}m)", fontWeight = FontWeight.Bold)
+                    Text("Save (${pendingResetMinutes}m)", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1119,6 +1178,7 @@ fun IsolatedTimerDisplay(
             brush = GoldGradientBrush,
             fontSize = 44.sp,
             fontWeight = FontWeight.ExtraBold,
+            fontFeatureSettings = "tnum",
             textAlign = TextAlign.Center
         ),
         modifier = modifier
@@ -1158,6 +1218,7 @@ fun FullscreenTimerDisplay(
             brush = GoldGradientBrush,
             fontSize = 84.sp,
             fontWeight = FontWeight.ExtraBold,
+            fontFeatureSettings = "tnum",
             textAlign = TextAlign.Center
         ),
         modifier = modifier

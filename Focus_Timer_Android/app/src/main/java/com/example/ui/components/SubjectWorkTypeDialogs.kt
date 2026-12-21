@@ -81,8 +81,8 @@ fun AddSubjectDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 SubjectOptionRow(
-                    title = "Pin / Core Subject",
-                    subtitle = "Highlight on main subject bar",
+                    title = "Core Subject",
+                    subtitle = "Show first in your subject list",
                     checked = isCore,
                     onToggle = { isCore = it }
                 )
@@ -238,8 +238,8 @@ fun EditSubjectDialog(
                 }
 
                 SubjectOptionRow(
-                    title = "Pin / Core Subject",
-                    subtitle = "Keep highlighted in the subject list",
+                    title = "Core Subject",
+                    subtitle = "Show first in your subject list",
                     checked = editIsCore,
                     onToggle = { editIsCore = it }
                 )
