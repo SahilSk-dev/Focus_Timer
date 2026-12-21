@@ -7,10 +7,9 @@ import {
   collection, doc, setDoc, deleteDoc, getDocs, getDoc, addDoc, onSnapshot, query, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const isVercelHost = typeof window !== 'undefined' && window.location.hostname === 'focustimer-sk.vercel.app';
 const firebaseConfig = {
   apiKey: "AIzaSyAWlmrAVHlBy2ugbGch6HpSJpp9ikfPbJ4",
-  authDomain: isVercelHost ? "focustimer-sk.vercel.app" : "sahil-workspace-ab8af.firebaseapp.com",
+  authDomain: "sahil-workspace-ab8af.firebaseapp.com",
   projectId: "sahil-workspace-ab8af",
   storageBucket: "sahil-workspace-ab8af.firebasestorage.app",
   messagingSenderId: "486309866833",
