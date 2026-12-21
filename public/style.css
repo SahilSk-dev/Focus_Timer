@@ -4428,3 +4428,42 @@ html:has(body[data-theme="light"]) { background-color: #f8fafc; }
     display: none !important;
   }
 }
+
+
+/* ---------- Mobile Clean 4-Tab Split & Compact Spacing ---------- */
+@media (max-width: 860px) {
+  body:not([data-mobile-sub="settings"]) #view-history .account-card,
+  body:not([data-mobile-sub="settings"]) #view-history .android-app-card,
+  body:not([data-mobile-sub="settings"]) #view-history .history-tools-col {
+    display: none !important;
+  }
+
+  body[data-mobile-sub="settings"] #view-history .history-audit-col {
+    display: none !important;
+  }
+
+  .timer-hero-stage {
+    padding: 16px 14px !important;
+  }
+  .timer-display {
+    margin: 8px 0 10px !important;
+  }
+  .timer-desktop-workspace {
+    gap: 12px !important;
+  }
+  .controls-col,
+  .subject-section,
+  .config-card {
+    gap: 10px !important;
+  }
+}
+
+@media (max-width: 580px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+  .kpi-card {
+    padding: 12px !important;
+  }
+}

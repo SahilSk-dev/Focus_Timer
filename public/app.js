@@ -4459,7 +4459,13 @@ document.addEventListener('click', (e) => {
   }
 });
 
-function switchView(targetId) {
+function switchView(targetId, subMode) {
+  if (subMode) {
+    document.body.dataset.mobileSub = subMode;
+  } else if (targetId === 'view-history' && !document.body.dataset.mobileSub) {
+    document.body.dataset.mobileSub = 'history';
+  }
+  const activeSub = document.body.dataset.mobileSub || 'history';
   if (targetId !== 'view-timer' && (document.fullscreenElement || (typeof fsContainer !== 'undefined' && fsContainer.classList.contains('is-fullscreen')))) {
     if (typeof exitFullscreenMode === 'function') exitFullscreenMode();
   }
@@ -4468,7 +4474,9 @@ function switchView(targetId) {
     fsBtn.style.display = targetId === 'view-timer' ? '' : 'none';
   }
   document.querySelectorAll('.sidebar-nav .nav-item, .nav-item').forEach(nav => {
-    const isActive = nav.getAttribute('data-target') === targetId;
+    const navTarget = nav.getAttribute('data-target');
+    const navSub = nav.getAttribute('data-sub');
+    const isActive = navTarget === targetId && (!navSub || navSub === activeSub);
     nav.classList.toggle('active', isActive);
     nav.setAttribute('aria-current', isActive ? 'page' : 'false');
   });
@@ -4477,8 +4485,12 @@ function switchView(targetId) {
   const targetView = document.getElementById(targetId);
   if (targetView) targetView.classList.add('active');
 
-  if (stageTitleEl && stageTitles[targetId]) {
-    stageTitleEl.textContent = stageTitles[targetId];
+  if (stageTitleEl) {
+    if (targetId === 'view-history' && window.innerWidth <= 860 && activeSub === 'settings') {
+      stageTitleEl.textContent = 'Settings';
+    } else if (stageTitles[targetId]) {
+      stageTitleEl.textContent = stageTitles[targetId];
+    }
   }
 
   if (appSidebar) {
@@ -4504,13 +4516,15 @@ function switchView(targetId) {
 document.querySelectorAll('.sidebar-nav .nav-item, .nav-item').forEach(item => {
   item.addEventListener('click', () => {
     const targetId = item.getAttribute('data-target');
-    if (targetId) switchView(targetId);
+    const subMode = item.getAttribute('data-sub');
+    if (targetId) switchView(targetId, subMode);
   });
   item.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       const targetId = item.getAttribute('data-target');
-      if (targetId) switchView(targetId);
+      const subMode = item.getAttribute('data-sub');
+      if (targetId) switchView(targetId, subMode);
     }
   });
 });
