@@ -22,6 +22,7 @@ const db = initializeFirestore(fbApp, {
   localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})
 });
 const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: 'select_account' });
 
 let currentUser = null;
 
@@ -476,7 +477,11 @@ async function signInWithGoogle(){
   } catch (err) {
     const code = err && err.code ? String(err.code) : '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-    if (code.includes('popup-blocked') || code.includes('operation-not-supported')) {
+    if (code === 'auth/popup-blocked') {
+      showToast('Popup blocked — please allow popups for this site and tap Sign in again.');
+      return;
+    }
+    if (code.includes('operation-not-supported')) {
       try {
         await signInWithRedirect(auth, provider);
         return;
