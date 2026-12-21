@@ -50,11 +50,12 @@ object WebPortalHelper {
 object PdfExportHelper {
     private const val PAGE_WIDTH = 595
     private const val PAGE_HEIGHT = 842
-    private const val MARGIN = 36f
-    private const val CONTENT_WIDTH = PAGE_WIDTH - (MARGIN * 2) // 523f
-    private const val MAX_CONTENT_Y = PAGE_HEIGHT - 46f
-    private const val TABLE_HEADER_HEIGHT = 24f
-    private const val TABLE_ROW_HEIGHT = 22f
+    private const val MARGIN = 40f // ~14mm, matching Web's 14mm margin
+    private const val CONTENT_WIDTH = PAGE_WIDTH - (MARGIN * 2) // 515f
+    private const val BANNER_HEIGHT = 90f // ~32mm, matching Web's dark banner
+    private const val MAX_CONTENT_Y = PAGE_HEIGHT - 44f
+    private const val TABLE_HEADER_HEIGHT = 23f
+    private const val TABLE_ROW_HEIGHT = 20f
 
     fun generateAndSharePdf(
         context: Context,
@@ -79,10 +80,10 @@ object PdfExportHelper {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "application/pdf"
                         putExtra(Intent.EXTRA_STREAM, uri)
-                        putExtra(Intent.EXTRA_SUBJECT, "Focus Timer Study Report")
+                        putExtra(Intent.EXTRA_SUBJECT, "Focus Study Timer Report")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    val chooser = Intent.createChooser(shareIntent, "Export Study Report PDF").apply {
+                    val chooser = Intent.createChooser(shareIntent, "Export PDF Report").apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     context.startActivity(chooser)
@@ -99,10 +100,6 @@ object PdfExportHelper {
         }
     }
 
-    fun generateAndShareAnalysisPdf(context: Context, report: AnalyticsReport) {
-        WebPortalHelper.openWebAnalytics(context)
-    }
-
     private fun buildPdfFile(
         context: Context,
         sessions: List<StudySessionEntity>,
@@ -110,57 +107,68 @@ object PdfExportHelper {
     ): File {
         val document = PdfDocument()
         val studyOnly = sessions.filter { !it.isNonStudy }
-        val totalMinutes = studyOnly.sumOf { it.minutes }
-        val totalHours = totalMinutes / 60.0
-        val activeDays = studyOnly.map { it.date }.distinct().size.coerceAtLeast(1)
+        val nonStudyOnly = sessions.filter { it.isNonStudy }
+        val studyMinutes = studyOnly.sumOf { it.minutes }
+        val nonStudyMinutes = nonStudyOnly.sumOf { it.minutes }
+        val studyHours = studyMinutes / 60.0
+        val nonStudyHours = nonStudyMinutes / 60.0
 
-        // Paints
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#09090B")
-            textSize = 20f
+        val subjectGroups = studyOnly
+            .groupBy { it.subject.ifBlank { "Other" } }
+            .map { (subj, list) -> Triple(subj, list.size, list.sumOf { it.minutes }) }
+            .sortedByDescending { it.third }
+
+        val sortedSessions = sessions.sortedBy { it.timestamp }
+
+        // Pre-calculate exact page count for "Page X of Y"
+        val totalPages = computeTotalPages(subjectGroups.size, sortedSessions.size)
+
+        // Paints matching Web jsPDF theme (#09090B banner, #18181B table header, #F8FAFC zebra)
+        val bannerBgPaint = Paint().apply {
+            color = Color.rgb(9, 9, 11)
+            style = Paint.Style.FILL
+        }
+        val bannerTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 16f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#52525B")
+        val bannerSubtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(212, 212, 216)
+            textSize = 10f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val summaryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(30, 41, 59)
             textSize = 10f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         val sectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#09090B")
-            textSize = 12.5f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        }
-        val cardLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#71717A")
-            textSize = 9f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-        val cardValuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#09090B")
-            textSize = 14f
+            color = Color.rgb(24, 24, 27)
+            textSize = 11f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val headerBgPaint = Paint().apply {
-            color = Color.parseColor("#18181B")
+            color = Color.rgb(24, 24, 27)
             style = Paint.Style.FILL
         }
         val headerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = 9.5f
+            textSize = 8.5f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val cellTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#18181B")
-            textSize = 9f
+            color = Color.rgb(30, 41, 59)
+            textSize = 8.5f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         val cellBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#09090B")
-            textSize = 9f
+            color = Color.rgb(9, 9, 11)
+            textSize = 8.5f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val zebraPaint = Paint().apply {
-            color = Color.parseColor("#F8FAFC")
+            color = Color.rgb(248, 250, 252)
             style = Paint.Style.FILL
         }
         val whiteBgPaint = Paint().apply {
@@ -168,34 +176,29 @@ object PdfExportHelper {
             style = Paint.Style.FILL
         }
         val borderPaint = Paint().apply {
-            color = Color.parseColor("#CBD5E1")
+            color = Color.rgb(203, 213, 225)
             style = Paint.Style.STROKE
-            strokeWidth = 0.7f
-        }
-        val cardBgPaint = Paint().apply {
-            color = Color.parseColor("#F8FAFC")
-            style = Paint.Style.FILL
+            strokeWidth = 0.6f
         }
         val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#71717A")
-            textSize = 8.5f
+            color = Color.rgb(148, 163, 184)
+            textSize = 8f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
 
-        val generatedAt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+        val generatedDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val timeFmt = SimpleDateFormat("hh:mm a", Locale.getDefault())
+        val titleStr = if (periodName == "All Time") "Full Study Report" else "Study Report ($periodName)"
 
         var pageNum = 1
         var page = document.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNum).create())
         var canvas = page.canvas
-        var y = MARGIN
+        var y: Float
 
         fun drawFooter(c: Canvas, pNum: Int) {
-            c.drawLine(MARGIN, PAGE_HEIGHT - 34f, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 34f, borderPaint)
-            c.drawText("Focus Timer · Study Report", MARGIN, PAGE_HEIGHT - 20f, footerPaint)
-            val pageText = "Page $pNum"
-            val pw = footerPaint.measureText(pageText)
-            c.drawText(pageText, PAGE_WIDTH - MARGIN - pw, PAGE_HEIGHT - 20f, footerPaint)
+            val footerText = "Page $pNum of $totalPages  |  Focus Study Timer"
+            val fw = footerPaint.measureText(footerText)
+            c.drawText(footerText, (PAGE_WIDTH - fw) / 2f, PAGE_HEIGHT - 20f, footerPaint)
         }
 
         fun startNewPage(onHeaderRedraw: ((Canvas, Float) -> Float)? = null) {
@@ -205,49 +208,30 @@ object PdfExportHelper {
             page = document.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNum).create())
             canvas = page.canvas
             y = MARGIN
-            canvas.drawText("Focus Timer — Study Report (cont.)", MARGIN, y + 10f, subtitlePaint)
-            y += 22f
             if (onHeaderRedraw != null) {
                 y = onHeaderRedraw(canvas, y)
             }
         }
 
-        // 1. Report Header
-        canvas.drawText("Focus Timer — Study Report", MARGIN, y + 18f, titlePaint)
-        y += 26f
-        canvas.drawText("Period: $periodName  ·  Generated: $generatedAt", MARGIN, y + 10f, subtitlePaint)
+        // Page 1 Top Dark Banner (Matches Web jsPDF exactly)
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), BANNER_HEIGHT, bannerBgPaint)
+        canvas.drawText("FOCUS STUDY TIMER", MARGIN, 40f, bannerTitlePaint)
+        canvas.drawText("$titleStr  |  Generated: $generatedDate", MARGIN, 62f, bannerSubtitlePaint)
+
+        // Summary line below banner
+        val summaryLine = String.format(
+            Locale.US,
+            "Total Study: %.1f hrs (%d mins)   |   Non-Study: %.1f hrs   |   Sessions: %d",
+            studyHours, studyMinutes, nonStudyHours, sessions.size
+        )
+        y = BANNER_HEIGHT + 26f
+        canvas.drawText(summaryLine, MARGIN, y, summaryPaint)
         y += 22f
 
-        // 2. Summary KPI Cards (3 equal boxes)
-        val cardGap = 10f
-        val cardWidth = (CONTENT_WIDTH - cardGap * 2) / 3f
-        val cardHeight = 46f
-        val kpis = listOf(
-            "Total Study Time" to String.format(Locale.US, "%.1f hrs (%d min)", totalHours, totalMinutes),
-            "Study Sessions" to "${studyOnly.size} sessions",
-            "Active Days" to "$activeDays days"
-        )
-        kpis.forEachIndexed { idx, (label, value) ->
-            val left = MARGIN + idx * (cardWidth + cardGap)
-            val rect = RectF(left, y, left + cardWidth, y + cardHeight)
-            canvas.drawRoundRect(rect, 6f, 6f, cardBgPaint)
-            canvas.drawRoundRect(rect, 6f, 6f, borderPaint)
-            canvas.drawText(label, left + 10f, y + 16f, cardLabelPaint)
-            canvas.drawText(ellipsize(value, cardValuePaint, cardWidth - 20f), left + 10f, y + 34f, cardValuePaint)
-        }
-        y += cardHeight + 20f
-
-        // 3. Subject Breakdown Table
-        val subjectGroups = studyOnly
-            .groupBy { it.subject.ifBlank { "Other" } }
-            .map { (subj, list) ->
-                Triple(subj, list.size, list.sumOf { it.minutes })
-            }
-            .sortedByDescending { it.third }
-
+        // Table 1: Subject Breakdown (if any study sessions)
         if (subjectGroups.isNotEmpty()) {
-            // Column widths: Subject (253), Sessions (80), Duration (110), Share (80) = 523
-            val subjCols = floatArrayOf(253f, 80f, 110f, 80f)
+            // Widths sum = 515f: Subject (255), Sessions (80), Duration (100), Share (80)
+            val subjCols = floatArrayOf(255f, 80f, 100f, 80f)
             val subjHeaders = listOf("Subject", "Sessions", "Duration", "Share")
 
             fun drawSubjectHeader(c: Canvas, startY: Float): Float {
@@ -255,71 +239,63 @@ object PdfExportHelper {
                 return startY + TABLE_HEADER_HEIGHT
             }
 
-            if (y + 20f + TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
+            if (y + 18f + TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
                 startNewPage()
             }
-            canvas.drawText("Subject Breakdown", MARGIN, y + 12f, sectionPaint)
-            y += 18f
+            canvas.drawText("Subject Summary", MARGIN, y + 10f, sectionPaint)
+            y += 16f
             y = drawSubjectHeader(canvas, y)
 
             subjectGroups.forEachIndexed { idx, (subj, count, mins) ->
                 if (y + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
                     startNewPage { c, ny -> drawSubjectHeader(c, ny) }
                 }
-                val pct = if (totalMinutes > 0) (mins * 100.0 / totalMinutes) else 0.0
+                val pct = if (studyMinutes > 0) (mins * 100.0 / studyMinutes) else 0.0
                 val hrs = mins / 60
                 val remM = mins % 60
                 val durStr = if (hrs > 0) "${hrs}h ${remM}m" else "${remM}m"
-                val cells = listOf(
-                    subj,
-                    count.toString(),
-                    durStr,
-                    String.format(Locale.US, "%.1f%%", pct)
-                )
                 drawTableRow(
-                    canvas, y, subjCols, cells,
+                    canvas, y, subjCols,
+                    listOf(subj, count.toString(), durStr, String.format(Locale.US, "%.1f%%", pct)),
                     if (idx % 2 == 1) zebraPaint else whiteBgPaint,
                     borderPaint, cellBoldPaint, cellTextPaint, boldFirstCol = true
                 )
                 y += TABLE_ROW_HEIGHT
             }
-            y += 20f
+            y += 18f
         }
 
-        // 4. Detailed Session Log Table
-        // Column widths: Date (78), Time (68), Subject (175), Work Type (122), Duration (80) = 523
-        val logCols = floatArrayOf(78f, 68f, 175f, 122f, 80f)
-        val logHeaders = listOf("Date", "Time", "Subject", "Work Type", "Duration")
+        // Table 2: Unified Session Log (Matches Web: Date | Time | Subject | Work Type | Duration | Category)
+        // Widths sum = 515f: Date (64), Time (106), Subject (140), Work Type (85), Duration (56), Category (64)
+        val logCols = floatArrayOf(64f, 106f, 140f, 85f, 56f, 64f)
+        val logHeaders = listOf("Date", "Time", "Subject", "Work Type", "Duration", "Category")
 
         fun drawLogHeader(c: Canvas, startY: Float): Float {
             drawTableHeader(c, startY, logCols, logHeaders, headerBgPaint, headerTextPaint, borderPaint)
             return startY + TABLE_HEADER_HEIGHT
         }
 
-        if (y + 20f + TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
+        if (y + 18f + TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
             startNewPage()
         }
-        canvas.drawText("Session Log (${sessions.size})", MARGIN, y + 12f, sectionPaint)
-        y += 18f
+        canvas.drawText("Session Log (${sortedSessions.size})", MARGIN, y + 10f, sectionPaint)
+        y += 16f
         y = drawLogHeader(canvas, y)
 
-        val sortedSessions = sessions.sortedByDescending { it.timestamp }
         sortedSessions.forEachIndexed { idx, s ->
             if (y + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
                 startNewPage { c, ny -> drawLogHeader(c, ny) }
             }
+            val endMs = s.timestamp
+            val startMs = endMs - (s.minutes * 60_000L)
+            val timeRange = if (endMs > 0L) "${timeFmt.format(Date(startMs))} - ${timeFmt.format(Date(endMs))}" else "-"
             val subjDisplay = if (!s.subSubject.isNullOrBlank()) "${s.subject} (${s.subSubject})" else s.subject
-            val workDisplay = if (s.isNonStudy) "${s.workType} · Non-Study" else s.workType
-            val timeStr = timeFmt.format(Date(s.timestamp))
-            val cells = listOf(
-                s.date,
-                timeStr,
-                subjDisplay,
-                workDisplay,
-                "${s.minutes} min"
-            )
+            val workStr = s.workType.ifBlank { "N/A" }
+            val catStr = if (s.isNonStudy) "Non-Study" else "Study"
+
             drawTableRow(
-                canvas, y, logCols, cells,
+                canvas, y, logCols,
+                listOf(s.date, timeRange, subjDisplay, workStr, "${s.minutes} min", catStr),
                 if (idx % 2 == 1) zebraPaint else whiteBgPaint,
                 borderPaint, cellBoldPaint, cellTextPaint, boldFirstCol = false
             )
@@ -330,13 +306,47 @@ object PdfExportHelper {
         document.finishPage(page)
 
         val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val fileDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val outFile = File(exportDir, "Focus_Timer_Report_$fileDate.pdf")
+        val outFile = File(exportDir, "focus-timer-report.pdf")
         FileOutputStream(outFile).use { fos ->
             document.writeTo(fos)
         }
         document.close()
         return outFile
+    }
+
+    private fun computeTotalPages(subjectCount: Int, sessionCount: Int): Int {
+        var pages = 1
+        var y = BANNER_HEIGHT + 26f + 22f
+
+        if (subjectCount > 0) {
+            if (y + 18f + TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
+                pages++
+                y = MARGIN
+            }
+            y += 16f + TABLE_HEADER_HEIGHT
+            repeat(subjectCount) {
+                if (y + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
+                    pages++
+                    y = MARGIN + TABLE_HEADER_HEIGHT
+                }
+                y += TABLE_ROW_HEIGHT
+            }
+            y += 18f
+        }
+
+        if (y + 18f + TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
+            pages++
+            y = MARGIN
+        }
+        y += 16f + TABLE_HEADER_HEIGHT
+        repeat(sessionCount) {
+            if (y + TABLE_ROW_HEIGHT > MAX_CONTENT_Y) {
+                pages++
+                y = MARGIN + TABLE_HEADER_HEIGHT
+            }
+            y += TABLE_ROW_HEIGHT
+        }
+        return pages
     }
 
     private fun drawTableHeader(
@@ -358,8 +368,8 @@ object PdfExportHelper {
             if (idx > 0) {
                 canvas.drawLine(x, y, x, y + TABLE_HEADER_HEIGHT, borderPaint)
             }
-            val textY = y + (TABLE_HEADER_HEIGHT / 2f) + 3.5f
-            canvas.drawText(ellipsize(title, textPaint, w - 12f), x + 6f, textY, textPaint)
+            val textY = y + (TABLE_HEADER_HEIGHT / 2f) + 3f
+            canvas.drawText(ellipsize(title, textPaint, w - 10f), x + 5f, textY, textPaint)
             x += w
         }
     }
@@ -387,7 +397,7 @@ object PdfExportHelper {
             }
             val paint = if (boldFirstCol && idx == 0) boldPaint else normalPaint
             val textY = y + (TABLE_ROW_HEIGHT / 2f) + 3f
-            canvas.drawText(ellipsize(raw, paint, w - 12f), x + 6f, textY, paint)
+            canvas.drawText(ellipsize(raw, paint, w - 10f), x + 5f, textY, paint)
             x += w
         }
     }

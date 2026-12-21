@@ -3992,7 +3992,46 @@ document.getElementById('exportPdfBtn').addEventListener('click', async ()=>{
 
     doc.setFontSize(10);
     doc.setTextColor(30, 41, 59);
-    doc.text(`Total Study: ${studyHr} hrs (${studyMin} mins)   |   Non-Study: ${nonStudyHr} hrs`, 14, 41);
+    doc.text(`Total Study: ${studyHr} hrs (${studyMin} mins)   |   Non-Study: ${nonStudyHr} hrs   |   Sessions: ${data.length}`, 14, 41);
+
+    // Subject Summary Table
+    const subjMap = {};
+    data.forEach(s => {
+      const isNS = s.isNonStudy || (s.id && String(s.id).startsWith('ns'));
+      if (isNS) return;
+      const name = cleanPdfText(getEn(s.subject, true)) || 'Other';
+      if (!subjMap[name]) subjMap[name] = { count: 0, mins: 0 };
+      subjMap[name].count += 1;
+      subjMap[name].mins += (s.minutes || 0);
+    });
+    const subjRows = Object.entries(subjMap)
+      .sort((a, b) => b[1].mins - a[1].mins)
+      .map(([name, info]) => {
+        const hrs = Math.floor(info.mins / 60);
+        const remM = info.mins % 60;
+        const durStr = hrs > 0 ? `${hrs}h ${remM}m` : `${remM}m`;
+        const pct = studyMin > 0 ? ((info.mins / studyMin) * 100).toFixed(1) + '%' : '0.0%';
+        return [name, String(info.count), durStr, pct];
+      });
+
+    let nextY = 47;
+    if (subjRows.length > 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(24, 24, 27);
+      doc.text('Subject Summary', 14, nextY + 2);
+      doc.autoTable({
+        startY: nextY + 5,
+        head: [['Subject', 'Sessions', 'Duration', 'Share']],
+        body: subjRows,
+        theme: 'grid',
+        headStyles: { fillColor: [24, 24, 27], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        styles: { fontSize: 8.5, cellPadding: 2.3, overflow: 'linebreak' },
+        margin: { left: 14, right: 14 }
+      });
+      nextY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 8 : nextY + 30;
+    }
 
     const tableData = data.sort((a,b)=>(a.ts||0) - (b.ts||0)).map(s => {
       const isNS = s.isNonStudy || (s.id && String(s.id).startsWith('ns')) ? 'Non-Study' : 'Study';
@@ -4007,8 +4046,13 @@ document.getElementById('exportPdfBtn').addEventListener('click', async ()=>{
       ];
     });
 
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(24, 24, 27);
+    doc.text(`Session Log (${tableData.length})`, 14, nextY + 2);
+
     doc.autoTable({
-      startY: 47,
+      startY: nextY + 5,
       head: [['Date', 'Time', 'Subject', 'Work Type', 'Duration', 'Category']],
       body: tableData,
       theme: 'grid',

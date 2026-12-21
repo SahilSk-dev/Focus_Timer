@@ -79,7 +79,6 @@ import com.example.ui.theme.PanelElevated
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TextDim
 import com.example.ui.theme.TextPrimary
-import com.example.util.PdfExportHelper
 import com.example.util.WebPortalHelper
 import com.example.viewmodel.FocusViewModel
 import java.util.Calendar
@@ -159,34 +158,6 @@ fun StatsScreen(
                     color = TextDim,
                     fontSize = 12.sp
                 )
-            }
-
-            Surface(
-                onClick = {
-                    PdfExportHelper.generateAndSharePdf(context, studySessions, "All Time")
-                },
-                shape = RoundedCornerShape(8.dp),
-                color = PanelElevated,
-                border = BorderStroke(1.dp, LineBorder)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PictureAsPdf,
-                        contentDescription = "PDF Report",
-                        tint = GoldLight,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = "Export PDF",
-                        color = GoldLight,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
         }
 
