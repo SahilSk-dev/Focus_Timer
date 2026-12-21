@@ -79,6 +79,7 @@ import com.example.ui.theme.PanelElevated
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TextDim
 import com.example.ui.theme.TextPrimary
+import com.example.util.PdfExportHelper
 import com.example.util.WebPortalHelper
 import com.example.viewmodel.FocusViewModel
 import java.util.Calendar
@@ -91,7 +92,6 @@ import kotlin.math.abs
 @Composable
 fun StatsScreen(
     viewModel: FocusViewModel,
-    onOpenDrawer: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -145,39 +145,25 @@ fun StatsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onOpenDrawer,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Menu,
-                        contentDescription = "Open Menu",
-                        tint = TextPrimary,
-                        modifier = Modifier.size(21.dp)
+            Column {
+                Text(
+                    text = "Analytics",
+                    style = TextStyle(
+                        brush = GoldGradientBrush,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
                     )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Column {
-                    Text(
-                        text = "Analytics",
-                        style = TextStyle(
-                            brush = GoldGradientBrush,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                    Text(
-                        text = "Your study insights",
-                        color = TextDim,
-                        fontSize = 12.sp
-                    )
-                }
+                )
+                Text(
+                    text = "Your study insights",
+                    color = TextDim,
+                    fontSize = 12.sp
+                )
             }
 
             Surface(
                 onClick = {
-                    WebPortalHelper.openWebHistoryReport(context)
+                    PdfExportHelper.generateAndSharePdf(context, studySessions, "All Time")
                 },
                 shape = RoundedCornerShape(8.dp),
                 color = PanelElevated,

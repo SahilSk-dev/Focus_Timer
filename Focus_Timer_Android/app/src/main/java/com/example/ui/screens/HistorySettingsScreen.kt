@@ -37,10 +37,13 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
@@ -140,16 +143,15 @@ import java.util.Locale
 import java.util.TimeZone
 
 enum class SettingsSection(val label: String) {
-    SYNC("Cloud Sync"),
-    DATA("Backup & Data"),
-    ALARM("Alarm"),
-    SUBJECTS("Subjects")
+    SYNC("Account & Cloud Sync"),
+    DATA("Backup & Restore"),
+    ALARM("Timer & Alarm Sound"),
+    SUBJECTS("Subjects & Work Types")
 }
 
 @Composable
 fun HistoryScreen(
     viewModel: FocusViewModel,
-    onOpenDrawer: () -> Unit = {},
     onOpenSettings: (SettingsSection) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -174,34 +176,20 @@ fun HistoryScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onOpenDrawer,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Menu,
-                        contentDescription = "Open Menu",
-                        tint = TextPrimary,
-                        modifier = Modifier.size(21.dp)
+            Column {
+                Text(
+                    text = "History",
+                    style = TextStyle(
+                        brush = GoldGradientBrush,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
                     )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Column {
-                    Text(
-                        text = "History",
-                        style = TextStyle(
-                            brush = GoldGradientBrush,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                    Text(
-                        text = "${allSessions.size} recorded sessions",
-                        color = TextDim,
-                        fontSize = 11.5.sp
-                    )
-                }
+                )
+                Text(
+                    text = "${allSessions.size} recorded sessions",
+                    color = TextDim,
+                    fontSize = 11.5.sp
+                )
             }
 
             Surface(
@@ -417,14 +405,268 @@ fun HistoryScreen(
     }
 }
 
+@Composable
+fun SettingsHomeScreen(
+    viewModel: FocusViewModel,
+    onOpenSection: (SettingsSection) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val currentUser by viewModel.currentUser.collectAsState()
+    val syncStatus by viewModel.syncStatus.collectAsState()
+    val currentAppTheme by viewModel.currentAppTheme.collectAsState()
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(BgDark)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "Settings",
+                    style = TextStyle(
+                        brush = GoldGradientBrush,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                Text(
+                    text = "Account, sound, subjects & backups",
+                    color = TextDim,
+                    fontSize = 12.sp
+                )
+            }
+            Text(
+                text = "v${BuildConfig.VERSION_NAME}",
+                color = TextDim,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        HorizontalDivider(color = LineBorder.copy(alpha = 0.6f))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Account & Cloud Sync
+            Surface(
+                onClick = { onOpenSection(SettingsSection.SYNC) },
+                color = PanelDark,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, LineBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PanelElevated),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Cloud,
+                                contentDescription = null,
+                                tint = if (currentUser != null) GoldBright else TextDim,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = currentUser?.email ?: "Account & Cloud Sync",
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (currentUser != null) "Sync: $syncStatus" else "Offline · Tap to sign in & sync",
+                                color = TextDim,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = TextDim
+                    )
+                }
+            }
+
+            // Appearance
+            Surface(
+                onClick = { viewModel.toggleTheme() },
+                color = PanelDark,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, LineBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PanelElevated),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (currentAppTheme.isLight) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = null,
+                                tint = GoldBright,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Appearance",
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (currentAppTheme.isLight) "Light Mode" else "Dark Mode",
+                                color = TextDim,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = !currentAppTheme.isLight,
+                        onCheckedChange = { viewModel.toggleTheme() },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = BgDark,
+                            checkedTrackColor = GoldAccent
+                        )
+                    )
+                }
+            }
+
+            // Tools & Preferences Group
+            Surface(
+                color = PanelDark,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, LineBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    val rows = listOf(
+                        Triple(
+                            SettingsSection.ALARM,
+                            "Timer & Alarm Sound",
+                            "Ringtone & max volume settings"
+                        ) to Icons.Default.Notifications,
+                        Triple(
+                            SettingsSection.SUBJECTS,
+                            "Subjects & Work Types",
+                            "Add, edit or organize categories"
+                        ) to Icons.Default.Edit,
+                        Triple(
+                            SettingsSection.DATA,
+                            "Backup & Restore",
+                            "Export PDF, backup data & cleanup"
+                        ) to Icons.Default.Download
+                    )
+                    rows.forEachIndexed { idx, (meta, icon) ->
+                        val (section, title, subtitle) = meta
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenSection(section) }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(PanelElevated),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = GoldBright,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = title,
+                                        color = TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = subtitle,
+                                        color = TextDim,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = TextDim
+                            )
+                        }
+                        if (idx < rows.lastIndex) {
+                            HorizontalDivider(
+                                color = LineBorder.copy(alpha = 0.6f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsToolsScreen(
     viewModel: FocusViewModel,
     selectedSection: SettingsSection,
-    onSelectSection: (SettingsSection) -> Unit,
     onBack: () -> Unit,
-    onOpenDrawer: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -561,24 +803,12 @@ fun SettingsToolsScreen(
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Settings",
+                    text = selectedSection.label,
                     style = TextStyle(
                         brush = GoldGradientBrush,
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
-                )
-            }
-
-            IconButton(
-                onClick = onOpenDrawer,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Menu,
-                    contentDescription = "Open Menu",
-                    tint = TextPrimary,
-                    modifier = Modifier.size(21.dp)
                 )
             }
         }
@@ -591,65 +821,6 @@ fun SettingsToolsScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-        // 4-section selector: Cloud Sync | Backup & Data | Alarm | Subjects
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = PanelDark,
-            border = BorderStroke(1.dp, LineBorder)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(5.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SettingsSection.entries.forEach { section ->
-                    val isSelected = selectedSection == section
-                    val btnContainerColor by animateColorAsState(
-                        targetValue = if (isSelected) GoldBright else PanelElevated,
-                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                        label = "settings_tab_bg_${section.name}"
-                    )
-                    val btnContentColor by animateColorAsState(
-                        targetValue = if (isSelected) BgDark else TextDim,
-                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                        label = "settings_tab_fg_${section.name}"
-                    )
-                    Surface(
-                        onClick = { onSelectSection(section) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(38.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = btnContainerColor,
-                        border = if (isSelected) null else BorderStroke(1.dp, LineBorder)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = section.label,
-                                color = btnContentColor,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 10.5.sp,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
         val sectionIdx = SettingsSection.entries.indexOf(selectedSection)
         SmoothTabHost(
             selectedIndex = sectionIdx,
@@ -875,10 +1046,10 @@ fun SettingsToolsScreen(
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            // PDF Button (Opens Web Dashboard with jsPDF-AutoTable)
+                            // Native Android PDF Export
                             Button(
                                 onClick = {
-                                    WebPortalHelper.openWebHistoryReport(context)
+                                    PdfExportHelper.generateAndSharePdf(context, allSessions, "All Time")
                                 },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = GoldAccent,
@@ -900,7 +1071,7 @@ fun SettingsToolsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "PDF Report",
+                                        text = "Export PDF Report",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
                                     )
@@ -909,7 +1080,7 @@ fun SettingsToolsScreen(
 
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "View and print your full study report on the Web Dashboard.",
+                                text = "Generate & share a multi-page PDF study report directly on your phone.",
                                 color = TextDim,
                                 fontSize = 11.sp,
                                 modifier = Modifier.padding(horizontal = 2.dp)

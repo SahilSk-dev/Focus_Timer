@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -95,6 +96,7 @@ import com.example.ui.components.EditSubjectDialog
 import com.example.ui.components.EditWorkTypeDialog
 import com.example.ui.components.SmoothTabHost
 import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.SettingsHomeScreen
 import com.example.ui.screens.SettingsSection
 import com.example.ui.screens.SettingsToolsScreen
 import com.example.ui.screens.StatsScreen
@@ -119,8 +121,6 @@ fun FocusTimerApp(
     viewModel: FocusViewModel
 ) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var currentNavIndex by remember { mutableStateOf(0) }
     var activeSettingsSection by remember { mutableStateOf<SettingsSection?>(null) }
     var lastSettingsSection by remember { mutableStateOf(SettingsSection.SYNC) }
@@ -144,11 +144,13 @@ fun FocusTimerApp(
     LaunchedEffect(isStartupReady) {
         if (isStartupReady) {
             showStartupSplash = false
-            // Stagger warming Analytics & History one per idle window so the home screen never stutters after launch
+            // Stagger warming tabs one per idle window so the home screen never stutters after launch
             delay(220)
             if (warmedTabCount < 2) warmedTabCount = 2
             delay(220)
             if (warmedTabCount < 3) warmedTabCount = 3
+            delay(220)
+            if (warmedTabCount < 4) warmedTabCount = 4
         }
     }
 
@@ -158,10 +160,9 @@ fun FocusTimerApp(
     val isAlarmRinging by viewModel.isAlarmRinging.collectAsState()
     val isRunning by viewModel.isRunning.collectAsState()
 
-    BackHandler(enabled = isFullscreen || drawerState.isOpen || activeSettingsSection != null) {
+    BackHandler(enabled = isFullscreen || activeSettingsSection != null) {
         when {
             isFullscreen -> viewModel.toggleFullscreen()
-            drawerState.isOpen -> coroutineScope.launch { drawerState.close() }
             else -> activeSettingsSection = null
         }
     }
@@ -219,187 +220,9 @@ fun FocusTimerApp(
 
 
     Box(modifier = Modifier.fillMaxSize()) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            gesturesEnabled = !isFullscreen,
-            drawerContent = {
-                ModalDrawerSheet(
-                    drawerContainerColor = PanelDark,
-                    drawerContentColor = TextPrimary,
-                    modifier = Modifier.widthIn(max = 300.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp, vertical = 20.dp)
-                    ) {
-                        // Pinned Sidebar Header & Account Pill
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .background(GoldBright, RoundedCornerShape(11.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Timer,
-                                    contentDescription = null,
-                                    tint = BgDark,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "Focus Timer",
-                                    color = GoldBright,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "v${BuildConfig.VERSION_NAME}",
-                                    color = TextDim,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-
-                        // Account Status Pill
-                        Surface(
-                            color = PanelElevated,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, LineBorder),
-                            onClick = {
-                                activeSettingsSection = SettingsSection.SYNC
-                                coroutineScope.launch { drawerState.close() }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 14.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Cloud,
-                                    contentDescription = null,
-                                    tint = if (currentUser != null) GoldBright else TextDim,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = currentUser?.email ?: "Offline · Tap to sign in",
-                                    color = TextPrimary,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        HorizontalDivider(color = LineBorder, modifier = Modifier.padding(bottom = 12.dp))
-
-                        // Scrollable Middle Navigation + Settings List
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                        ) {
-
-                        val itemColors = NavigationDrawerItemDefaults.colors(
-                            selectedContainerColor = GoldAccent.copy(alpha = 0.2f),
-                            selectedIconColor = GoldBright,
-                            selectedTextColor = GoldBright,
-                            unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            unselectedIconColor = TextDim,
-                            unselectedTextColor = TextPrimary
-                        )
-
-                        Text(
-                            text = "SETTINGS",
-                            color = TextDim,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(start = 12.dp, bottom = 6.dp)
-                        )
-
-                        listOf(
-                            Triple(SettingsSection.SYNC, "Account & Cloud Sync", Icons.Default.Cloud),
-                            Triple(SettingsSection.DATA, "Backup & Restore", Icons.Default.Download),
-                            Triple(SettingsSection.ALARM, "Timer & Alarm Sound", Icons.Default.Notifications),
-                            Triple(SettingsSection.SUBJECTS, "Subjects & Work Types", Icons.Default.Edit)
-                        ).forEach { (section, label, icon) ->
-                            NavigationDrawerItem(
-                                label = { Text(label, fontWeight = FontWeight.Medium) },
-                                icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                selected = activeSettingsSection == section,
-                                onClick = {
-                                    activeSettingsSection = section
-                                    coroutineScope.launch { drawerState.close() }
-                                },
-                                colors = itemColors,
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            )
-                        }
-
-                        }
-
-                        HorizontalDivider(color = LineBorder, modifier = Modifier.padding(vertical = 12.dp))
-
-                        // Appearance quick switch (pinned at bottom of Sidebar)
-                        Surface(
-                            color = PanelElevated,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, LineBorder),
-                            onClick = { viewModel.toggleTheme() },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (currentAppTheme.isLight) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                        contentDescription = null,
-                                        tint = GoldBright,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = if (currentAppTheme.isLight) "Light Mode" else "Dark Mode",
-                                        color = TextPrimary,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                Switch(
-                                    checked = !currentAppTheme.isLight,
-                                    onCheckedChange = { viewModel.toggleTheme() },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = BgDark,
-                                        checkedTrackColor = GoldAccent
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        ) {
         Scaffold(
             bottomBar = {
-                if (!isFullscreen) {
+                if (!isFullscreen && activeSettingsSection == null) {
                     Surface(
                         color = BgDark,
                         modifier = Modifier.fillMaxWidth()
@@ -418,17 +241,18 @@ fun FocusTimerApp(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 val navItems = listOf(
                                     Triple(0, "Timer", Icons.Default.Timer) to "nav_timer",
-                                    Triple(1, "Analytics", Icons.Default.BarChart) to "nav_stats",
-                                    Triple(2, "History", Icons.Default.History) to "nav_history"
+                                    Triple(1, "Stats", Icons.Default.BarChart) to "nav_stats",
+                                    Triple(2, "History", Icons.Default.History) to "nav_history",
+                                    Triple(3, "Settings", Icons.Default.Settings) to "nav_settings"
                                 )
                                 navItems.forEach { (item, tag) ->
                                     val (index, label, icon) = item
-                                    val isSelected = activeSettingsSection == null && currentNavIndex == index
+                                    val isSelected = currentNavIndex == index
                                     val containerColor by animateColorAsState(
                                         targetValue = if (isSelected) GoldBright else PanelElevated,
                                         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
@@ -456,7 +280,7 @@ fun FocusTimerApp(
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .padding(horizontal = 6.dp),
+                                                .padding(horizontal = 4.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
@@ -492,7 +316,7 @@ fun FocusTimerApp(
             ) {
                 SmoothTabHost(
                     selectedIndex = currentNavIndex,
-                    tabCount = 3,
+                    tabCount = 4,
                     modifier = Modifier.fillMaxSize(),
                     warmedCount = warmedTabCount
                 ) { tabIndex ->
@@ -503,17 +327,18 @@ fun FocusTimerApp(
                             onOpenAddSubSubject = { parent -> subSubjectTargetSubject = parent },
                             onOpenAddWorkType = { showAddWorkTypeDialog = true },
                             onEditSubject = { name, id -> editSubjectTarget = name to id },
-                            onEditWorkType = { wt -> editWorkTypeTarget = wt },
-                            onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                            onEditWorkType = { wt -> editWorkTypeTarget = wt }
                         )
                         1 -> StatsScreen(
-                            viewModel = viewModel,
-                            onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                            viewModel = viewModel
                         )
                         2 -> HistoryScreen(
                             viewModel = viewModel,
-                            onOpenDrawer = { coroutineScope.launch { drawerState.open() } },
                             onOpenSettings = { section -> activeSettingsSection = section }
+                        )
+                        3 -> SettingsHomeScreen(
+                            viewModel = viewModel,
+                            onOpenSection = { section -> activeSettingsSection = section }
                         )
                     }
                 }
@@ -526,13 +351,10 @@ fun FocusTimerApp(
                     SettingsToolsScreen(
                         viewModel = viewModel,
                         selectedSection = lastSettingsSection,
-                        onSelectSection = { activeSettingsSection = it },
-                        onBack = { activeSettingsSection = null },
-                        onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                        onBack = { activeSettingsSection = null }
                     )
                 }
             }
-        }
         }
 
         // Confetti celebration overlay

@@ -121,7 +121,6 @@ fun TimerScreen(
     onOpenAddWorkType: () -> Unit,
     onEditSubject: (String, Long) -> Unit,
     onEditWorkType: (WorkTypeEntity) -> Unit = {},
-    onOpenDrawer: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isTimerActive by viewModel.isTimerActive.collectAsState()
@@ -178,20 +177,6 @@ fun TimerScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onOpenDrawer,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .testTag("open_drawer_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Menu,
-                        contentDescription = "Open Menu",
-                        tint = TextPrimary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
                         .size(36.dp)
