@@ -4062,7 +4062,9 @@ document.getElementById('backupJsonBtn').addEventListener('click', ()=>{
   const a = document.createElement('a');
   a.href = blobUrl;
   a.download = `focus-timer-backup-${todayStr()}.json`;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
   showToast('Data backup download started');
 });
@@ -4074,10 +4076,21 @@ document.getElementById('restoreJsonBtn').addEventListener('click', ()=>{
 document.getElementById('restoreFileInput').addEventListener('change', (e)=>{
   const file = e.target.files[0];
   if(!file) return;
+  if (file.size === 0) {
+    showToast('Backup file is empty (0 B). Re-export or share the file.');
+    e.target.value = '';
+    return;
+  }
   const reader = new FileReader();
   reader.onload = async (ev) => {
     try {
-      const data = JSON.parse(ev.target.result);
+      const rawText = String(ev.target.result || '').replace(/^\uFEFF/, '').trim();
+      if (!rawText) {
+        showToast('Backup file is empty (0 B).');
+        return;
+      }
+      const parsed = JSON.parse(rawText);
+      const data = Array.isArray(parsed) ? { sessions: parsed, nonStudySessions: [] } : parsed;
       if (!data || (!Array.isArray(data.sessions) && !Array.isArray(data.nonStudySessions))) {
         showToast('Invalid backup file');
         return;

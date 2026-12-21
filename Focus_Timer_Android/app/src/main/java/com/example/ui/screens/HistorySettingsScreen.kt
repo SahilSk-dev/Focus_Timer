@@ -709,6 +709,7 @@ fun SettingsToolsScreen(
                     val jsonStr = viewModel.repository.exportToJson(allSessions)
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         out.write(jsonStr.toByteArray(Charsets.UTF_8))
+                        out.flush()
                     }
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         viewModel.showToast("Backup JSON saved successfully!")
@@ -739,7 +740,7 @@ fun SettingsToolsScreen(
     }
 
     val jsonFilePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         uri?.let {
             if (isImportingJson) return@let
@@ -1096,7 +1097,43 @@ fun SettingsToolsScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        jsonSaveLauncher.launch("focus-timer-backup-${FocusRepository.getTodayString()}.json")
+                                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                                            coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                                try {
+                                                    val jsonStr = viewModel.repository.exportToJson(allSessions)
+                                                    val bytes = jsonStr.toByteArray(Charsets.UTF_8)
+                                                    val fileName = "focus-timer-backup-${FocusRepository.getTodayString()}.json"
+                                                    val values = android.content.ContentValues().apply {
+                                                        put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                                                        put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json")
+                                                        put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                                                        put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+                                                    }
+                                                    val resolver = context.contentResolver
+                                                    val itemUri = resolver.insert(
+                                                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                                        values
+                                                    ) ?: throw IllegalStateException("Could not create file in Downloads")
+                                                    resolver.openOutputStream(itemUri)?.use { out ->
+                                                        out.write(bytes)
+                                                        out.flush()
+                                                    }
+                                                    val doneValues = android.content.ContentValues().apply {
+                                                        put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                                                    }
+                                                    resolver.update(itemUri, doneValues, null, null)
+                                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                                        viewModel.showToast("Saved to Downloads/$fileName")
+                                                    }
+                                                } catch (e: Exception) {
+                                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                                        viewModel.showToast("Failed to save JSON: ${e.localizedMessage}")
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            jsonSaveLauncher.launch("focus-timer-backup-${FocusRepository.getTodayString()}.json")
+                                        }
                                     },
                                     border = BorderStroke(1.dp, LineBorder),
                                     shape = RoundedCornerShape(8.dp),
@@ -1972,7 +2009,7 @@ fun SettingsToolsScreen(
                     Button(
                         onClick = {
                             showImportDialog = false
-                            jsonFilePickerLauncher.launch("application/json")
+                            jsonFilePickerLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = PanelElevated, contentColor = GoldLight),
                         border = BorderStroke(1.dp, GoldAccent),
