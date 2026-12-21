@@ -7,9 +7,10 @@ import {
   collection, doc, setDoc, deleteDoc, getDocs, getDoc, addDoc, onSnapshot, query, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+const isVercelHost = typeof window !== 'undefined' && window.location.hostname === 'focustimer-sk.vercel.app';
 const firebaseConfig = {
   apiKey: "AIzaSyAWlmrAVHlBy2ugbGch6HpSJpp9ikfPbJ4",
-  authDomain: "sahil-workspace-ab8af.firebaseapp.com",
+  authDomain: isVercelHost ? "focustimer-sk.vercel.app" : "sahil-workspace-ab8af.firebaseapp.com",
   projectId: "sahil-workspace-ab8af",
   storageBucket: "sahil-workspace-ab8af.firebasestorage.app",
   messagingSenderId: "486309866833",
@@ -477,11 +478,7 @@ async function signInWithGoogle(){
   } catch (err) {
     const code = err && err.code ? String(err.code) : '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-    if (code === 'auth/popup-blocked') {
-      showToast('Popup blocked — please allow popups for this site and tap Sign in again.');
-      return;
-    }
-    if (code.includes('operation-not-supported')) {
+    if (code.includes('popup-blocked') || code.includes('operation-not-supported')) {
       try {
         await signInWithRedirect(auth, provider);
         return;
