@@ -14,10 +14,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.alarm.AlarmHelper
 import com.example.alarm.AlarmService
 import com.example.data.local.AppDatabase
+import com.example.data.model.RoutineMode
+import com.example.data.model.RoutineSlot
 import com.example.data.model.StudySessionEntity
 import com.example.data.model.SubjectEntity
 import com.example.data.model.WorkTypeEntity
 import com.example.data.repository.FocusRepository
+import com.example.data.repository.RoutineRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -113,6 +116,59 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getInstance(application)
     val repository = FocusRepository(db.studyDao(), application)
+    val routineRepository = RoutineRepository(application)
+
+    val routineMode: StateFlow<RoutineMode> = routineRepository.activeMode
+    val routineAlarmsEnabled: StateFlow<Boolean> = routineRepository.alarmsEnabled
+    val routineSlots: StateFlow<List<RoutineSlot>> = routineRepository.slots
+
+    fun setRoutineMode(mode: RoutineMode) {
+        routineRepository.setActiveMode(mode)
+        showToast("${mode.label} routine active")
+    }
+
+    fun toggleRoutineAlarms() {
+        val next = !routineAlarmsEnabled.value
+        routineRepository.setAlarmsEnabled(next)
+        showToast(if (next) "Routine alarms enabled" else "Routine alarms paused")
+    }
+
+    fun toggleRoutineSlot(slotId: String) {
+        routineRepository.toggleSlotEnabled(slotId)
+    }
+
+    fun saveRoutineSlot(slot: RoutineSlot) {
+        routineRepository.upsertSlot(slot)
+        showToast("Routine updated")
+    }
+
+    fun deleteRoutineSlot(slotId: String) {
+        routineRepository.deleteSlot(slotId)
+        showToast("Routine item removed")
+    }
+
+    fun resetRoutineDefaults() {
+        routineRepository.resetToDefaults()
+        showToast("Default routines restored")
+    }
+
+    fun prepareTimerFromRoutine(slot: RoutineSlot) {
+        if (!_isTimerActive.value) {
+            if (!slot.subjectTag.isNullOrBlank()) {
+                val match = allSubjects.value.find {
+                    it.name.equals(slot.subjectTag, ignoreCase = true)
+                }
+                if (match != null) {
+                    selectSubject(match)
+                }
+            }
+            if (slot.durationMinutes > 0) {
+                if (_pomodoroMode.value) togglePomodoro()
+                setInputHours(slot.durationMinutes / 60)
+                setInputMinutes(slot.durationMinutes % 60)
+            }
+        }
+    }
 
     private val _isStartupReady = MutableStateFlow(false)
     val isStartupReady: StateFlow<Boolean> = _isStartupReady.asStateFlow()
@@ -122,6 +178,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 AppDatabase.prepopulateData(db.studyDao())
+                routineRepository.syncAlarms()
             } finally {
                 _isStartupReady.value = true
             }

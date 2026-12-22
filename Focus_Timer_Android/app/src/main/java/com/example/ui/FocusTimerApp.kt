@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
@@ -96,6 +97,7 @@ import com.example.ui.components.EditSubjectDialog
 import com.example.ui.components.EditWorkTypeDialog
 import com.example.ui.components.SmoothTabHost
 import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.RoutineScreen
 import com.example.ui.screens.SettingsHomeScreen
 import com.example.ui.screens.SettingsSection
 import com.example.ui.screens.SettingsToolsScreen
@@ -151,6 +153,8 @@ fun FocusTimerApp(
             if (warmedTabCount < 3) warmedTabCount = 3
             delay(220)
             if (warmedTabCount < 4) warmedTabCount = 4
+            delay(220)
+            if (warmedTabCount < 5) warmedTabCount = 5
         }
     }
 
@@ -246,9 +250,10 @@ fun FocusTimerApp(
                             ) {
                                 val navItems = listOf(
                                     Triple(0, "Timer", Icons.Default.Timer) to "nav_timer",
-                                    Triple(1, "Stats", Icons.Default.BarChart) to "nav_stats",
-                                    Triple(2, "History", Icons.Default.History) to "nav_history",
-                                    Triple(3, "Settings", Icons.Default.Settings) to "nav_settings"
+                                    Triple(1, "Routine", Icons.Default.Schedule) to "nav_routine",
+                                    Triple(2, "Stats", Icons.Default.BarChart) to "nav_stats",
+                                    Triple(3, "History", Icons.Default.History) to "nav_history",
+                                    Triple(4, "Settings", Icons.Default.Settings) to "nav_settings"
                                 )
                                 navItems.forEach { (item, tag) ->
                                     val (index, label, icon) = item
@@ -316,7 +321,7 @@ fun FocusTimerApp(
             ) {
                 SmoothTabHost(
                     selectedIndex = currentNavIndex,
-                    tabCount = 4,
+                    tabCount = 5,
                     modifier = Modifier.fillMaxSize(),
                     warmedCount = warmedTabCount
                 ) { tabIndex ->
@@ -329,14 +334,18 @@ fun FocusTimerApp(
                             onEditSubject = { name, id -> editSubjectTarget = name to id },
                             onEditWorkType = { wt -> editWorkTypeTarget = wt }
                         )
-                        1 -> StatsScreen(
+                        1 -> RoutineScreen(
+                            viewModel = viewModel,
+                            onStartFocusFromRoutine = { currentNavIndex = 0 }
+                        )
+                        2 -> StatsScreen(
                             viewModel = viewModel
                         )
-                        2 -> HistoryScreen(
+                        3 -> HistoryScreen(
                             viewModel = viewModel,
                             onOpenSettings = { section -> activeSettingsSection = section }
                         )
-                        3 -> SettingsHomeScreen(
+                        4 -> SettingsHomeScreen(
                             viewModel = viewModel,
                             onOpenSection = { section -> activeSettingsSection = section }
                         )

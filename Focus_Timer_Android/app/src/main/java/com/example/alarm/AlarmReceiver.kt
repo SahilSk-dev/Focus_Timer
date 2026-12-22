@@ -18,9 +18,14 @@ class AlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_TRIGGER_ALARM = "com.example.action.TRIGGER_ALARM"
+        const val ACTION_TRIGGER_ROUTINE_ALARM = "com.example.action.TRIGGER_ROUTINE_ALARM"
         const val ACTION_STOP_ALARM = "com.example.action.STOP_ALARM"
         const val ACTION_PAUSE_REMINDER = "com.example.action.PAUSE_REMINDER"
         const val EXTRA_SESSION_TITLE = "extra_session_title"
+        const val EXTRA_ROUTINE_SLOT_ID = "extra_routine_slot_id"
+        const val EXTRA_ROUTINE_HOUR = "extra_routine_hour"
+        const val EXTRA_ROUTINE_MINUTE = "extra_routine_minute"
+        const val EXTRA_ROUTINE_REQ_CODE = "extra_routine_req_code"
         private const val REMINDER_CHANNEL_ID = "focus_timer_reminders"
         private const val REMINDER_NOTIFICATION_ID = 2002
     }
@@ -37,6 +42,31 @@ class AlarmReceiver : BroadcastReceiver() {
                     context.startForegroundService(serviceIntent)
                 } else {
                     context.startService(serviceIntent)
+                }
+            }
+            ACTION_TRIGGER_ROUTINE_ALARM -> {
+                val title = intent.getStringExtra(EXTRA_SESSION_TITLE) ?: "Routine Alarm"
+                val serviceIntent = Intent(context, AlarmService::class.java).apply {
+                    action = AlarmService.ACTION_START_ALARM
+                    putExtra(AlarmService.EXTRA_TITLE, title)
+                    putExtra(AlarmService.EXTRA_IS_MUTED, false)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(serviceIntent)
+                } else {
+                    context.startService(serviceIntent)
+                }
+
+                // Reschedule for tomorrow automatically
+                val slotId = intent.getStringExtra(EXTRA_ROUTINE_SLOT_ID)
+                if (!slotId.isNullOrBlank()) {
+                    try {
+                        val repo = com.example.data.repository.RoutineRepository(context.applicationContext)
+                        val slot = repo.slots.value.find { it.id == slotId }
+                        if (slot != null && slot.enabled && repo.alarmsEnabled.value && slot.mode == repo.activeMode.value) {
+                            AlarmHelper.scheduleRoutineAlarm(context.applicationContext, slot, forceTomorrow = true)
+                        }
+                    } catch (_: Exception) {}
                 }
             }
             ACTION_STOP_ALARM -> {
