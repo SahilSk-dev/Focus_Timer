@@ -507,32 +507,46 @@ private fun RoutineSlotCard(
     onStartFocus: () -> Unit
 ) {
     val active = masterEnabled && slot.enabled
+    val cat = slot.category()
+    val accent = if (active) cat.accent else TextDim.copy(alpha = 0.45f)
+
     Surface(
         onClick = onEdit,
-        color = PanelDark,
+        color = if (active) cat.accent.copy(alpha = 0.06f) else PanelDark,
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(
             width = 1.dp,
-            color = if (active) LineBorder else LineBorder.copy(alpha = 0.45f)
+            color = if (active) cat.accent.copy(alpha = 0.35f) else LineBorder.copy(alpha = 0.45f)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left Time Column
+            // Left Color Accent Bar
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .height(74.dp)
+                    .background(accent)
+            )
+
+            Spacer(modifier = Modifier.width(11.dp))
+
+            // Time Column
             Column(
-                modifier = Modifier.width(74.dp),
+                modifier = Modifier
+                    .width(70.dp)
+                    .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.Start
             ) {
                 Text(
                     text = slot.formattedTime(),
-                    color = if (active) GoldBright else TextDim,
-                    fontSize = 13.sp,
+                    color = if (active) accent else TextDim,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold
                 )
                 if (slot.endTimeLabel.isNotBlank()) {
@@ -546,9 +560,41 @@ private fun RoutineSlotCard(
 
             // Middle Info Column
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                // Category Badge Row
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        color = accent.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = cat.badge,
+                            color = if (active) accent else TextDim,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (slot.durationMinutes > 0) {
+                        val hrs = slot.durationMinutes / 60
+                        val rem = slot.durationMinutes % 60
+                        val durLabel = if (hrs > 0 && rem > 0) "${hrs}h ${rem}m" else if (hrs > 0) "${hrs}h" else "${rem}m"
+                        Text(
+                            text = durLabel,
+                            color = TextDim,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
                 Text(
                     text = slot.title,
                     color = if (active) TextPrimary else TextDim,
@@ -557,22 +603,24 @@ private fun RoutineSlotCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
                 if (slot.note.isNotBlank()) {
                     Text(
                         text = slot.note,
                         color = TextDim,
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+
                 if (slot.durationMinutes > 0) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Surface(
                         onClick = onStartFocus,
-                        color = PanelElevated,
+                        color = accent.copy(alpha = 0.15f),
                         shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f))
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -582,19 +630,21 @@ private fun RoutineSlotCard(
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = null,
-                                tint = GoldBright,
+                                tint = accent,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "Focus ${slot.durationMinutes}m",
-                                color = GoldBright,
+                                text = "Start Focus",
+                                color = accent,
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.width(6.dp))
 
             // Right Controls
             Column(
@@ -606,7 +656,7 @@ private fun RoutineSlotCard(
                     onCheckedChange = { onToggle() },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = BgDark,
-                        checkedTrackColor = GoldAccent
+                        checkedTrackColor = accent
                     )
                 )
                 Icon(

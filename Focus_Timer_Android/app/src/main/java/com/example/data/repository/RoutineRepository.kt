@@ -212,12 +212,9 @@ class RoutineRepository(private val context: Context) {
             if (list.isEmpty()) {
                 RoutineDefaults.buildDefaultSlots()
             } else if (savedVersion < CURRENT_DEFAULTS_VERSION) {
-                val defaultsById = RoutineDefaults.buildDefaultSlots().associateBy { it.id }
-                val migrated = list.map { slot ->
-                    if (slot.id in setOf("sch_4", "sch_5", "sch_6")) {
-                        defaultsById[slot.id]?.copy(enabled = slot.enabled) ?: slot
-                    } else slot
-                }.sortedBy { it.totalMinutesOfDay }
+                val defaults = RoutineDefaults.buildDefaultSlots()
+                val customSlots = list.filter { it.id.startsWith("custom_") }
+                val migrated = (defaults + customSlots).sortedBy { it.totalMinutesOfDay }
                 saveSlots(migrated)
                 prefs.edit().putInt(KEY_DEFAULTS_VERSION, CURRENT_DEFAULTS_VERSION).apply()
                 migrated
@@ -255,6 +252,6 @@ class RoutineRepository(private val context: Context) {
         private const val KEY_ALARMS_ENABLED = "routine_alarms_enabled"
         private const val KEY_SLOTS_JSON = "routine_slots_json"
         private const val KEY_DEFAULTS_VERSION = "routine_defaults_version"
-        private const val CURRENT_DEFAULTS_VERSION = 2
+        private const val CURRENT_DEFAULTS_VERSION = 3
     }
 }

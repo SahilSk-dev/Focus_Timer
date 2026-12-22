@@ -1522,40 +1522,43 @@ fun SettingsToolsScreen(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             // Test Sound Button & Custom Picker Button
+                            Button(
+                                onClick = {
+                                    if (isPreviewingSound) {
+                                        viewModel.stopAlarmTonePreview()
+                                    } else {
+                                        viewModel.previewAlarmTone(currentOption)
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isPreviewingSound) DangerRed else GoldAccent,
+                                    contentColor = if (isPreviewingSound) Color.White else BgDark
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isPreviewingSound) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isPreviewingSound) "Stop Test" else "Test Alarm Sound",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 1
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Button(
-                                    onClick = {
-                                        if (isPreviewingSound) {
-                                            viewModel.stopAlarmTonePreview()
-                                        } else {
-                                            viewModel.previewAlarmTone(currentOption)
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isPreviewingSound) DangerRed else GoldAccent,
-                                        contentColor = if (isPreviewingSound) Color.White else BgDark
-                                    ),
-                                    shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(44.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPreviewingSound) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = if (isPreviewingSound) "Stop Test" else "Test Alarm Sound",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp
-                                    )
-                                }
-
                                 OutlinedButton(
                                     onClick = {
                                         audioFilePickerLauncher.launch(arrayOf("audio/*"))
@@ -1563,7 +1566,9 @@ fun SettingsToolsScreen(
                                     border = BorderStroke(1.dp, LineBorder),
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(horizontal = 10.dp),
-                                    modifier = Modifier.height(44.dp)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.MusicNote,
@@ -1571,8 +1576,8 @@ fun SettingsToolsScreen(
                                         tint = GoldBright,
                                         modifier = Modifier.size(15.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Pick File", color = TextPrimary, fontSize = 11.5.sp)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Pick Audio File", color = TextPrimary, fontSize = 12.sp, maxLines = 1)
                                 }
 
                                 OutlinedButton(
@@ -1591,9 +1596,11 @@ fun SettingsToolsScreen(
                                     border = BorderStroke(1.dp, LineBorder),
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(horizontal = 10.dp),
-                                    modifier = Modifier.height(44.dp)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp)
                                 ) {
-                                    Text("Ringtone", color = TextDim, fontSize = 11.5.sp)
+                                    Text("Phone Ringtone", color = TextDim, fontSize = 12.sp, maxLines = 1)
                                 }
                             }
 
