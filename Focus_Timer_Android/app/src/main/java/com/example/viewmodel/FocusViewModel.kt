@@ -155,6 +155,11 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         showToast("Default routines restored")
     }
 
+    data class IntervalSegment(val label: String, val minutes: Int, val isBreak: Boolean)
+    private val intervalQueue = mutableListOf<IntervalSegment>()
+    private val _intervalBadge = MutableStateFlow<String?>(null)
+    val intervalBadge: StateFlow<String?> = _intervalBadge.asStateFlow()
+
     fun prepareTimerFromRoutine(slot: RoutineSlot) {
         if (!_isTimerActive.value) {
             if (!slot.subjectTag.isNullOrBlank()) {
@@ -165,10 +170,33 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                     selectSubject(match)
                 }
             }
-            if (slot.durationMinutes > 0) {
+            intervalQueue.clear()
+            _intervalBadge.value = null
+            if (slot.durationMinutes >= 75) {
                 if (_pomodoroMode.value) togglePomodoro()
-                setInputHours(slot.durationMinutes / 60)
-                setInputMinutes(slot.durationMinutes % 60)
+                val built = mutableListOf<IntervalSegment>()
+                var rem = slot.durationMinutes
+                var blockIdx = 1
+                while (rem > 0) {
+                    val work = if (rem >= 55) 45 else rem
+                    built.add(IntervalSegment("Block $blockIdx · Focus", work, isBreak = false))
+                    rem -= work
+                    if (rem >= 25) {
+                        built.add(IntervalSegment("Short Break", 10, isBreak = true))
+                        rem -= 10
+                    }
+                    blockIdx++
+                }
+                val first = built.removeAt(0)
+                intervalQueue.addAll(built)
+                _inputHours.value = first.minutes / 60
+                _inputMinutes.value = first.minutes % 60
+                val totalBlocks = built.count { !it.isBreak } + 1
+                _intervalBadge.value = "Block 1/$totalBlocks · ${first.minutes}m Focus (10m breaks)"
+            } else if (slot.durationMinutes > 0) {
+                if (_pomodoroMode.value) togglePomodoro()
+                _inputHours.value = slot.durationMinutes / 60
+                _inputMinutes.value = slot.durationMinutes % 60
             }
         }
     }
@@ -703,6 +731,8 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         if (_pomodoroMode.value) {
             _pomoPhase.value = "work"
         }
+        intervalQueue.clear()
+        _intervalBadge.value = null
     }
 
     fun confirmResetAndSave() {
@@ -765,7 +795,18 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
             vibratePhone(800)
         }
 
-        if (_pomodoroMode.value) {
+        if (intervalQueue.isNotEmpty()) {
+            val finishedMins = (_totalSeconds.value / 60).toInt()
+            val wasBreak = _intervalBadge.value?.startsWith("Short Break") == true
+            if (!wasBreak && finishedMins >= 1) {
+                saveSession(finishedMins)
+            }
+            val next = intervalQueue.removeAt(0)
+            _inputHours.value = next.minutes / 60
+            _inputMinutes.value = next.minutes % 60
+            _intervalBadge.value = "${next.label} (${next.minutes}m)"
+            showToast(if (next.isBreak) "Block complete! Take a ${next.minutes}m break." else "Break over! Ready for ${next.label} (${next.minutes}m).")
+        } else if (_pomodoroMode.value) {
             if (_pomoPhase.value == "work") {
                 saveSession(25)
                 showToast("Focus session complete! Take a 5-min break.")

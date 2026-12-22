@@ -142,6 +142,7 @@ fun TimerScreen(
 
     val subjects by viewModel.allSubjects.collectAsState()
     val workTypes by viewModel.allWorkTypes.collectAsState()
+    val intervalBadge by viewModel.intervalBadge.collectAsState()
     val haptic = LocalHapticFeedback.current
 
     if (isFullscreen) {
@@ -353,8 +354,30 @@ fun TimerScreen(
                     }
                 }
 
-                // Pomodoro Phase Badge
-                if (pomodoroMode && isTimerActive) {
+                // Pomodoro or Routine Interval Phase Badge
+                if (!intervalBadge.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = PanelElevated,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = LineBorder,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = intervalBadge!!,
+                            color = GoldBright,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                } else if (pomodoroMode && isTimerActive) {
                     Box(
                         modifier = Modifier
                             .background(
