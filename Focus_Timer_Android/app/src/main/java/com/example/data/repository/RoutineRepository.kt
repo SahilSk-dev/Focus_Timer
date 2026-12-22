@@ -30,9 +30,11 @@ class RoutineRepository(private val context: Context) {
 
     private fun loadSlots(): List<RoutineSlot> {
         val raw = prefs.getString(KEY_SLOTS_JSON, null)
+        val savedVersion = prefs.getInt(KEY_DEFAULTS_VERSION, 1)
         if (raw.isNullOrBlank()) {
             val defaults = RoutineDefaults.buildDefaultSlots()
             saveSlots(defaults)
+            prefs.edit().putInt(KEY_DEFAULTS_VERSION, CURRENT_DEFAULTS_VERSION).apply()
             return defaults
         }
         return try {
@@ -56,7 +58,21 @@ class RoutineRepository(private val context: Context) {
                     )
                 )
             }
-            if (list.isEmpty()) RoutineDefaults.buildDefaultSlots() else list.sortedBy { it.totalMinutesOfDay }
+            if (list.isEmpty()) {
+                RoutineDefaults.buildDefaultSlots()
+            } else if (savedVersion < CURRENT_DEFAULTS_VERSION) {
+                val defaultsById = RoutineDefaults.buildDefaultSlots().associateBy { it.id }
+                val migrated = list.map { slot ->
+                    if (slot.id in setOf("sch_4", "sch_5", "sch_6")) {
+                        defaultsById[slot.id]?.copy(enabled = slot.enabled) ?: slot
+                    } else slot
+                }.sortedBy { it.totalMinutesOfDay }
+                saveSlots(migrated)
+                prefs.edit().putInt(KEY_DEFAULTS_VERSION, CURRENT_DEFAULTS_VERSION).apply()
+                migrated
+            } else {
+                list.sortedBy { it.totalMinutesOfDay }
+            }
         } catch (_: Exception) {
             RoutineDefaults.buildDefaultSlots()
         }
@@ -158,5 +174,7 @@ class RoutineRepository(private val context: Context) {
         private const val KEY_ACTIVE_MODE = "active_routine_mode"
         private const val KEY_ALARMS_ENABLED = "routine_alarms_enabled"
         private const val KEY_SLOTS_JSON = "routine_slots_json"
+        private const val KEY_DEFAULTS_VERSION = "routine_defaults_version"
+        private const val CURRENT_DEFAULTS_VERSION = 2
     }
 }
