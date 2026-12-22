@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -79,6 +80,7 @@ import com.example.ui.theme.GoldLight
 import com.example.ui.theme.LineBorder
 import com.example.ui.theme.PanelDark
 import com.example.ui.theme.PanelElevated
+import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TextDim
 import com.example.ui.theme.TextPrimary
 import com.example.viewmodel.FocusViewModel
@@ -91,12 +93,21 @@ fun RoutineScreen(
     modifier: Modifier = Modifier
 ) {
     val activeMode by viewModel.routineMode.collectAsState()
+    val isTodayHoliday by viewModel.isTodayHoliday.collectAsState()
     val alarmsEnabled by viewModel.routineAlarmsEnabled.collectAsState()
     val allSlots by viewModel.routineSlots.collectAsState()
     val subjects by viewModel.allSubjects.collectAsState()
 
-    val modeSlots = remember(allSlots, activeMode) {
-        allSlots.filter { it.mode == activeMode }.sortedBy { it.totalMinutesOfDay }
+    var viewingMode by remember(activeMode) { mutableStateOf(activeMode) }
+    val nextAlarmLabel = remember(allSlots, activeMode, alarmsEnabled, isTodayHoliday) {
+        viewModel.getNextRoutineAlarmSummary()
+    }
+    val isSundayToday = remember(activeMode) {
+        java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SUNDAY
+    }
+
+    val modeSlots = remember(allSlots, viewingMode) {
+        allSlots.filter { it.mode == viewingMode }.sortedBy { it.totalMinutesOfDay }
     }
 
     var editingSlot by remember { mutableStateOf<RoutineSlot?>(null) }
@@ -117,16 +128,48 @@ fun RoutineScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Daily Routine",
-                    style = TextStyle(
-                        brush = GoldGradientBrush,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Daily Routine",
+                        style = TextStyle(
+                            brush = GoldGradientBrush,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (alarmsEnabled) SuccessGreen.copy(alpha = 0.16f) else PanelElevated,
+                        border = BorderStroke(
+                            1.dp,
+                            if (alarmsEnabled) SuccessGreen.copy(alpha = 0.55f) else LineBorder
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (alarmsEnabled) SuccessGreen else TextDim)
+                            )
+                            Text(
+                                text = activeMode.label,
+                                color = if (alarmsEnabled) SuccessGreen else TextDim,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
                 Text(
-                    text = activeMode.subtitle,
+                    text = nextAlarmLabel,
                     color = TextDim,
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -155,7 +198,7 @@ fun RoutineScreen(
                         isCreatingNew = true
                         editingSlot = RoutineSlot(
                             id = "custom_${UUID.randomUUID().toString().take(8)}",
-                            mode = activeMode,
+                            mode = viewingMode,
                             hour = 6,
                             minute = 0,
                             endTimeLabel = "07:00 AM",
@@ -201,66 +244,118 @@ fun RoutineScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Master Alarm Switch Card
+            // Master Alarm & Today Mode Card
             Surface(
                 color = PanelDark,
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, LineBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(PanelElevated),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Alarm,
-                                contentDescription = null,
-                                tint = if (alarmsEnabled) GoldBright else TextDim,
-                                modifier = Modifier.size(19.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(PanelElevated),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Alarm,
+                                    contentDescription = null,
+                                    tint = if (alarmsEnabled) GoldBright else TextDim,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "Routine Alarms",
+                                    color = TextPrimary,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = if (alarmsEnabled) "Active: ${activeMode.label} · Rings until stopped" else "All routine alarms paused",
+                                    color = TextDim,
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
-                        Column {
+
+                        Switch(
+                            checked = alarmsEnabled,
+                            onCheckedChange = { viewModel.toggleRoutineAlarms() },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = BgDark,
+                                checkedTrackColor = GoldAccent
+                            )
+                        )
+                    }
+
+                    HorizontalDivider(color = LineBorder.copy(alpha = 0.5f))
+
+                    if (isSundayToday) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = "Routine Alarms",
-                                color = TextPrimary,
-                                fontSize = 14.sp,
+                                text = "Today is Sunday · Auto Sunday Revision active",
+                                color = SuccessGreen,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Text(
-                                text = if (alarmsEnabled) "Rings until you turn it off" else "All routine alarms paused",
-                                color = TextDim,
-                                fontSize = 11.5.sp
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setTodayHoliday(!isTodayHoliday) }
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Today is Holiday",
+                                    color = TextPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = if (isTodayHoliday) "Holiday alarms active today only" else "Off = School Day (auto-resets tomorrow)",
+                                    color = TextDim,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Switch(
+                                checked = isTodayHoliday,
+                                onCheckedChange = { viewModel.setTodayHoliday(it) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = BgDark,
+                                    checkedTrackColor = SuccessGreen
+                                )
                             )
                         }
                     }
-
-                    Switch(
-                        checked = alarmsEnabled,
-                        onCheckedChange = { viewModel.toggleRoutineAlarms() },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = BgDark,
-                            checkedTrackColor = GoldAccent
-                        )
-                    )
                 }
             }
 
-            // Mode Selector (School Day | Holiday | Sunday)
+            // Mode Preview/Edit Selector (School Day | Holiday | Sunday)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -274,32 +369,46 @@ fun RoutineScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     RoutineMode.entries.forEach { mode ->
-                        val isSelected = activeMode == mode
+                        val isViewing = viewingMode == mode
+                        val isActiveToday = activeMode == mode
                         val bg by animateColorAsState(
-                            targetValue = if (isSelected) GoldBright else PanelElevated,
+                            targetValue = if (isViewing) GoldBright else PanelElevated,
                             animationSpec = tween(180, easing = FastOutSlowInEasing),
                             label = "mode_bg_${mode.id}"
                         )
                         val fg by animateColorAsState(
-                            targetValue = if (isSelected) BgDark else TextDim,
+                            targetValue = if (isViewing) BgDark else TextDim,
                             animationSpec = tween(180, easing = FastOutSlowInEasing),
                             label = "mode_fg_${mode.id}"
                         )
                         Surface(
-                            onClick = { viewModel.setRoutineMode(mode) },
+                            onClick = { viewingMode = mode },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(38.dp),
                             shape = RoundedCornerShape(10.dp),
                             color = bg,
-                            border = if (isSelected) null else BorderStroke(1.dp, LineBorder)
+                            border = if (isViewing) null else BorderStroke(1.dp, LineBorder)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (isActiveToday) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isViewing) BgDark else SuccessGreen)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                }
                                 Text(
                                     text = mode.label,
                                     color = fg,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (isViewing) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,

@@ -57,17 +57,10 @@ class AlarmReceiver : BroadcastReceiver() {
                     context.startService(serviceIntent)
                 }
 
-                // Reschedule for tomorrow automatically
-                val slotId = intent.getStringExtra(EXTRA_ROUTINE_SLOT_ID)
-                if (!slotId.isNullOrBlank()) {
-                    try {
-                        val repo = com.example.data.repository.RoutineRepository(context.applicationContext)
-                        val slot = repo.slots.value.find { it.id == slotId }
-                        if (slot != null && slot.enabled && repo.alarmsEnabled.value && slot.mode == repo.activeMode.value) {
-                            AlarmHelper.scheduleRoutineAlarm(context.applicationContext, slot, forceTomorrow = true)
-                        }
-                    } catch (_: Exception) {}
-                }
+                // Re-sync upcoming alarms for today & tomorrow
+                try {
+                    com.example.data.repository.RoutineRepository(context.applicationContext).syncAlarms()
+                } catch (_: Exception) {}
             }
             ACTION_STOP_ALARM -> {
                 val serviceIntent = Intent(context, AlarmService::class.java).apply {

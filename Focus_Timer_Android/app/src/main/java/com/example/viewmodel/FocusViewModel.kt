@@ -119,13 +119,16 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     val routineRepository = RoutineRepository(application)
 
     val routineMode: StateFlow<RoutineMode> = routineRepository.activeMode
+    val isTodayHoliday: StateFlow<Boolean> = routineRepository.isTodayHoliday
     val routineAlarmsEnabled: StateFlow<Boolean> = routineRepository.alarmsEnabled
     val routineSlots: StateFlow<List<RoutineSlot>> = routineRepository.slots
 
-    fun setRoutineMode(mode: RoutineMode) {
-        routineRepository.setActiveMode(mode)
-        showToast("${mode.label} routine active")
+    fun setTodayHoliday(isHoliday: Boolean) {
+        routineRepository.setTodayHoliday(isHoliday)
+        showToast(if (isHoliday) "Today set to Holiday routine" else "Today set to School Day routine")
     }
+
+    fun getNextRoutineAlarmSummary(): String = routineRepository.getNextAlarmSummary()
 
     fun toggleRoutineAlarms() {
         val next = !routineAlarmsEnabled.value
