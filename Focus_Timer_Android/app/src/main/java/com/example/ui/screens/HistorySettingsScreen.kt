@@ -773,6 +773,39 @@ fun SettingsToolsScreen(
         }
     }
 
+    val audioFilePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    try {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    } catch (_: Exception) {}
+
+                    val destFile = java.io.File(context.filesDir, "custom_alarm_tone")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        java.io.FileOutputStream(destFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    } ?: throw IllegalStateException("Unable to read audio file")
+
+                    val localUri = Uri.fromFile(destFile).toString()
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        viewModel.setCustomAlarmUri(localUri)
+                    }
+                } catch (e: Exception) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        viewModel.showToast("Could not load audio file: ${e.localizedMessage}")
+                    }
+                }
+            }
+        }
+    }
+
     // Bulk delete dates
     val todayStr = remember { FocusRepository.getTodayString() }
     var fromDateStr by remember { mutableStateOf(todayStr) }
@@ -1525,6 +1558,25 @@ fun SettingsToolsScreen(
 
                                 OutlinedButton(
                                     onClick = {
+                                        audioFilePickerLauncher.launch(arrayOf("audio/*"))
+                                    },
+                                    border = BorderStroke(1.dp, LineBorder),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
+                                    modifier = Modifier.height(44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MusicNote,
+                                        contentDescription = "Pick Audio File",
+                                        tint = GoldBright,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Pick File", color = TextPrimary, fontSize = 11.5.sp)
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
                                         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                                             putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_RINGTONE)
                                             putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Choose Phone Ringtone")
@@ -1538,16 +1590,10 @@ fun SettingsToolsScreen(
                                     },
                                     border = BorderStroke(1.dp, LineBorder),
                                     shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
                                     modifier = Modifier.height(44.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.MusicNote,
-                                        contentDescription = "Pick Ringtone",
-                                        tint = GoldBright,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Pick File", color = TextPrimary, fontSize = 12.sp)
+                                    Text("Ringtone", color = TextDim, fontSize = 11.5.sp)
                                 }
                             }
 
