@@ -795,7 +795,7 @@ fun SettingsToolsScreen(
 
                     val localUri = Uri.fromFile(destFile).toString()
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        viewModel.setCustomAlarmUri(localUri)
+                        viewModel.setAlarmCustomUri(localUri)
                     }
                 } catch (e: Exception) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
